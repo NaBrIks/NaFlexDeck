@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Oleg Kozhevnikov
 import {readFile, writeFile} from 'node:fs/promises';
-import {encodeProject, decodeProject} from '../../NaCBORUIforLVGL/packages/project-codec/index.js';
+import {encodeProject, decodeProject} from '../managed_components/nacboruiforlvgl/packages/project-codec/index.js';
 
 const source = process.argv[2] ?? new URL('../src/ui/project.json', import.meta.url);
 const output = process.argv[3] ?? new URL('../src/ui/project.cbor', import.meta.url);

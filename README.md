@@ -24,10 +24,10 @@ Remove-Item Env:IDF_COMPONENT_MANAGER
 
 ## Запуск на Windows
 
-Для стенда нужны соседние `NaCBORUIforLVGL` и `NaWServer` на ревизиях из манифеста, C++ инструменты Visual Studio с Windows SDK, CMake и Ninja. Для агента нужен .NET 10. Выполняйте команды из корня NaSDeck в Developer PowerShell for Visual Studio.
+Сначала загрузите компоненты командой сборки ESP32-S3 выше. Стенд и генератор CBOR используют те же закреплённые компоненты. Для стенда нужны инструменты C++ Visual Studio с Windows SDK, CMake и Ninja. Для агента нужен .NET 10. Выполняйте команды из корня NaSDeck в Developer PowerShell for Visual Studio.
 
 ```powershell
-npm ci --prefix ../NaCBORUIforLVGL --ignore-scripts
+npm ci --prefix managed_components/nacboruiforlvgl --ignore-scripts
 node tools/encode-screen.mjs
 New-Item -ItemType Directory -Force local | Out-Null
 node tools/encode-screen.mjs src/ui/project.json local/demo.cbor profiles/demo.json
