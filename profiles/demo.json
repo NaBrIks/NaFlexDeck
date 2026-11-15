@@ -1,0 +1,40 @@
+{
+  "keys": {
+    "key-01": {
+      "label": "Editor"
+    },
+    "key-02": {
+      "label": "Monitor"
+    },
+    "key-03": {
+      "label": "This is a long button caption"
+    },
+    "key-04": {
+      "label": "Key 4"
+    },
+    "key-05": {
+      "label": "Key 5"
+    },
+    "key-06": {
+      "label": "Key 6"
+    },
+    "key-07": {
+      "label": "Key 7"
+    },
+    "key-08": {
+      "label": "Key 8"
+    },
+    "key-09": {
+      "label": "Key 9"
+    },
+    "key-10": {
+      "label": "Key 10"
+    },
+    "key-11": {
+      "label": "Key 11"
+    },
+    "key-12": {
+      "label": "Key 12"
+    }
+  }
+}

@@ -1,0 +1,26 @@
+cmake_minimum_required(VERSION 3.16)
+set(EXTRA_COMPONENT_DIRS "${CMAKE_CURRENT_LIST_DIR}/src")
+set(ENV{NA_CBOR_LVGL_COMPONENT} "lvgl__lvgl")
+set(ENV{NA_CBOR_CBOR_COMPONENT} "espressif__cbor")
+if("$ENV{IDF_COMPONENT_MANAGER}" STREQUAL "0")
+    foreach(component espressif__cbor espressif__esp_lcd_touch espressif__esp_lcd_touch_gt911
+                      lvgl__lvgl nacboruiforlvgl nawserver)
+        set(component_dir "${CMAKE_CURRENT_LIST_DIR}/managed_components/${component}")
+        if(NOT EXISTS "${component_dir}/CMakeLists.txt")
+            message(FATAL_ERROR "Missing downloaded component ${component}")
+        endif()
+        list(APPEND EXTRA_COMPONENT_DIRS "${component_dir}")
+    endforeach()
+endif()
+include($ENV{IDF_PATH}/tools/cmake/project.cmake)
+project(NaSDeck VERSION 0.1.0)
+if("$ENV{IDF_COMPONENT_MANAGER}" STREQUAL "0")
+    idf_component_get_property(gt911_lib espressif__esp_lcd_touch_gt911 COMPONENT_LIB)
+    idf_component_get_property(touch_lib espressif__esp_lcd_touch COMPONENT_LIB)
+    target_link_libraries(${gt911_lib} PUBLIC ${touch_lib})
+endif()
+# This pinned UI component declares C++17. IDF 6.1 defaults to C++26,
+# which rejects its LVGL enum combinations. Retain all other error checks.
+idf_component_get_property(dock_ui_lib nacboruiforlvgl COMPONENT_LIB)
+target_compile_options(${dock_ui_lib} PRIVATE
+    "$<$<COMPILE_LANGUAGE:CXX>:-std=gnu++17;-Wno-error=missing-field-initializers>")

@@ -1,0 +1,1089 @@
+{
+  "format": "lvgl-project-1",
+  "manifest": {
+    "id": "nasdeck-obs",
+    "name": "NaSDeck OBS",
+    "entry": "obs"
+  },
+  "styles": {
+    "key": {
+      "scope": "global",
+      "name": "key",
+      "attach": false,
+      "props": {
+        "bg_color": "#203142",
+        "bg_opa": 255,
+        "border_color": "#405367",
+        "border_width": 1,
+        "radius": 0,
+        "pad_all": 0,
+        "text_color": "#edf2f8",
+        "text_font": "montserrat_20"
+      }
+    }
+  },
+  "screens": {
+    "obs": {
+      "format": "lvgl-screen-draft-1",
+      "id": "obs",
+      "name": "OBS",
+      "size": {
+        "width": 480,
+        "height": 320
+      },
+      "theme": "none",
+      "styles": {},
+      "root": {
+        "id": "root",
+        "type": "obj",
+        "flags": {
+          "SCROLLABLE": false
+        },
+        "style": {
+          "width": {
+            "pct": 100
+          },
+          "height": {
+            "pct": 100
+          },
+          "layout": "LV_LAYOUT_GRID",
+          "grid_column_dsc_array": [
+            {
+              "fr": 1
+            },
+            {
+              "fr": 1
+            },
+            {
+              "fr": 1
+            },
+            {
+              "fr": 1
+            }
+          ],
+          "grid_row_dsc_array": [
+            28,
+            {
+              "fr": 1
+            },
+            {
+              "fr": 1
+            },
+            54
+          ],
+          "pad_all": 6,
+          "pad_row": 4,
+          "pad_column": 4,
+          "bg_color": "#131e29",
+          "bg_opa": 255,
+          "border_width": 0,
+          "radius": 0
+        },
+        "children": [
+          {
+            "id": "status",
+            "type": "label",
+            "props": {
+              "text": "NaSDeck | Offline",
+              "long_mode": 1
+            },
+            "style": {
+              "text_font": "montserrat_20",
+              "text_color": "#edf2f8",
+              "grid_cell_column_pos": 0,
+              "grid_cell_column_span": 4,
+              "grid_cell_row_pos": 0,
+              "grid_cell_x_align": "LV_GRID_ALIGN_STRETCH",
+              "grid_cell_y_align": "LV_GRID_ALIGN_STRETCH",
+              "pad_left": 4
+            },
+            "bindings": [
+              {
+                "method": "text",
+                "value": {
+                  "source": "dock.status"
+                }
+              }
+            ]
+          },
+          {
+            "id": "record",
+            "type": "button",
+            "styles": [
+              {
+                "ref": "global:key"
+              }
+            ],
+            "flags": {
+              "SCROLLABLE": false
+            },
+            "style": {
+              "grid_cell_column_pos": 0,
+              "grid_cell_column_span": 1,
+              "grid_cell_row_pos": 1,
+              "grid_cell_x_align": "LV_GRID_ALIGN_STRETCH",
+              "grid_cell_y_align": "LV_GRID_ALIGN_STRETCH"
+            },
+            "styleRules": [
+              {
+                "part": "MAIN",
+                "state": [
+                  "PRESSED"
+                ],
+                "props": {
+                  "bg_color": "#346182"
+                }
+              },
+              {
+                "part": "MAIN",
+                "state": [
+                  "DISABLED"
+                ],
+                "props": {
+                  "bg_color": "#192735",
+                  "opa": 150
+                }
+              }
+            ],
+            "bindings": [
+              {
+                "scope": "common",
+                "method": "state",
+                "value": [
+                  {
+                    "literal": 512
+                  },
+                  {
+                    "source": "dock.offline"
+                  }
+                ]
+              }
+            ],
+            "events": [
+              {
+                "event": "clicked",
+                "action": "dock.press",
+                "args": {
+                  "literal": "record"
+                }
+              }
+            ],
+            "children": [
+              {
+                "id": "record-icon",
+                "type": "image",
+                "props": {
+                  "src": "tabler.player-record"
+                },
+                "flags": {
+                  "CLICKABLE": false
+                },
+                "style": {
+                  "align": "LV_ALIGN_CENTER",
+                  "y": -13
+                }
+              },
+              {
+                "id": "record-label",
+                "type": "label",
+                "props": {
+                  "text": "Record",
+                  "long_mode": 1
+                },
+                "style": {
+                  "text_font": "montserrat_20",
+                  "text_color": "#edf2f8",
+                  "width": {
+                    "pct": 94
+                  },
+                  "height": 25,
+                  "align": "LV_ALIGN_CENTER",
+                  "y": 14,
+                  "text_align": "LV_TEXT_ALIGN_CENTER"
+                },
+                "bindings": [],
+                "flags": {
+                  "CLICKABLE": false
+                }
+              }
+            ]
+          },
+          {
+            "id": "pause",
+            "type": "button",
+            "styles": [
+              {
+                "ref": "global:key"
+              }
+            ],
+            "flags": {
+              "SCROLLABLE": false
+            },
+            "style": {
+              "grid_cell_column_pos": 1,
+              "grid_cell_column_span": 1,
+              "grid_cell_row_pos": 1,
+              "grid_cell_x_align": "LV_GRID_ALIGN_STRETCH",
+              "grid_cell_y_align": "LV_GRID_ALIGN_STRETCH"
+            },
+            "styleRules": [
+              {
+                "part": "MAIN",
+                "state": [
+                  "PRESSED"
+                ],
+                "props": {
+                  "bg_color": "#346182"
+                }
+              },
+              {
+                "part": "MAIN",
+                "state": [
+                  "DISABLED"
+                ],
+                "props": {
+                  "bg_color": "#192735",
+                  "opa": 150
+                }
+              }
+            ],
+            "bindings": [
+              {
+                "scope": "common",
+                "method": "state",
+                "value": [
+                  {
+                    "literal": 512
+                  },
+                  {
+                    "source": "dock.offline"
+                  }
+                ]
+              }
+            ],
+            "events": [
+              {
+                "event": "clicked",
+                "action": "dock.press",
+                "args": {
+                  "literal": "pause"
+                }
+              }
+            ],
+            "children": [
+              {
+                "id": "pause-icon",
+                "type": "image",
+                "props": {
+                  "src": "tabler.player-pause"
+                },
+                "flags": {
+                  "CLICKABLE": false
+                },
+                "style": {
+                  "align": "LV_ALIGN_CENTER",
+                  "y": -13
+                }
+              },
+              {
+                "id": "pause-label",
+                "type": "label",
+                "props": {
+                  "text": "Pause rec",
+                  "long_mode": 1
+                },
+                "style": {
+                  "text_font": "montserrat_20",
+                  "text_color": "#edf2f8",
+                  "width": {
+                    "pct": 94
+                  },
+                  "height": 25,
+                  "align": "LV_ALIGN_CENTER",
+                  "y": 14,
+                  "text_align": "LV_TEXT_ALIGN_CENTER"
+                },
+                "bindings": [],
+                "flags": {
+                  "CLICKABLE": false
+                }
+              }
+            ]
+          },
+          {
+            "id": "mic",
+            "type": "button",
+            "styles": [
+              {
+                "ref": "global:key"
+              }
+            ],
+            "flags": {
+              "SCROLLABLE": false
+            },
+            "style": {
+              "grid_cell_column_pos": 2,
+              "grid_cell_column_span": 1,
+              "grid_cell_row_pos": 1,
+              "grid_cell_x_align": "LV_GRID_ALIGN_STRETCH",
+              "grid_cell_y_align": "LV_GRID_ALIGN_STRETCH"
+            },
+            "styleRules": [
+              {
+                "part": "MAIN",
+                "state": [
+                  "PRESSED"
+                ],
+                "props": {
+                  "bg_color": "#346182"
+                }
+              },
+              {
+                "part": "MAIN",
+                "state": [
+                  "DISABLED"
+                ],
+                "props": {
+                  "bg_color": "#192735",
+                  "opa": 150
+                }
+              }
+            ],
+            "bindings": [
+              {
+                "scope": "common",
+                "method": "state",
+                "value": [
+                  {
+                    "literal": 512
+                  },
+                  {
+                    "source": "dock.offline"
+                  }
+                ]
+              }
+            ],
+            "events": [
+              {
+                "event": "clicked",
+                "action": "dock.press",
+                "args": {
+                  "literal": "mic"
+                }
+              }
+            ],
+            "children": [
+              {
+                "id": "mic-icon",
+                "type": "image",
+                "props": {
+                  "src": "tabler.microphone"
+                },
+                "flags": {
+                  "CLICKABLE": false
+                },
+                "style": {
+                  "align": "LV_ALIGN_CENTER",
+                  "y": -13
+                }
+              },
+              {
+                "id": "mic-label",
+                "type": "label",
+                "props": {
+                  "text": "Mute mic",
+                  "long_mode": 1
+                },
+                "style": {
+                  "text_font": "montserrat_20",
+                  "text_color": "#edf2f8",
+                  "width": {
+                    "pct": 94
+                  },
+                  "height": 25,
+                  "align": "LV_ALIGN_CENTER",
+                  "y": 14,
+                  "text_align": "LV_TEXT_ALIGN_CENTER"
+                },
+                "bindings": [],
+                "flags": {
+                  "CLICKABLE": false
+                }
+              }
+            ]
+          },
+          {
+            "id": "desktop",
+            "type": "button",
+            "styles": [
+              {
+                "ref": "global:key"
+              }
+            ],
+            "flags": {
+              "SCROLLABLE": false
+            },
+            "style": {
+              "grid_cell_column_pos": 3,
+              "grid_cell_column_span": 1,
+              "grid_cell_row_pos": 1,
+              "grid_cell_x_align": "LV_GRID_ALIGN_STRETCH",
+              "grid_cell_y_align": "LV_GRID_ALIGN_STRETCH"
+            },
+            "styleRules": [
+              {
+                "part": "MAIN",
+                "state": [
+                  "PRESSED"
+                ],
+                "props": {
+                  "bg_color": "#346182"
+                }
+              },
+              {
+                "part": "MAIN",
+                "state": [
+                  "DISABLED"
+                ],
+                "props": {
+                  "bg_color": "#192735",
+                  "opa": 150
+                }
+              }
+            ],
+            "bindings": [
+              {
+                "scope": "common",
+                "method": "state",
+                "value": [
+                  {
+                    "literal": 512
+                  },
+                  {
+                    "source": "dock.offline"
+                  }
+                ]
+              }
+            ],
+            "events": [
+              {
+                "event": "clicked",
+                "action": "dock.press",
+                "args": {
+                  "literal": "desktop"
+                }
+              }
+            ],
+            "children": [
+              {
+                "id": "desktop-icon",
+                "type": "image",
+                "props": {
+                  "src": "tabler.device-desktop"
+                },
+                "flags": {
+                  "CLICKABLE": false
+                },
+                "style": {
+                  "align": "LV_ALIGN_CENTER",
+                  "y": -13
+                }
+              },
+              {
+                "id": "desktop-label",
+                "type": "label",
+                "props": {
+                  "text": "Mute PC",
+                  "long_mode": 1
+                },
+                "style": {
+                  "text_font": "montserrat_20",
+                  "text_color": "#edf2f8",
+                  "width": {
+                    "pct": 94
+                  },
+                  "height": 25,
+                  "align": "LV_ALIGN_CENTER",
+                  "y": 14,
+                  "text_align": "LV_TEXT_ALIGN_CENTER"
+                },
+                "bindings": [],
+                "flags": {
+                  "CLICKABLE": false
+                }
+              }
+            ]
+          },
+          {
+            "id": "camera",
+            "type": "button",
+            "styles": [
+              {
+                "ref": "global:key"
+              }
+            ],
+            "flags": {
+              "SCROLLABLE": false
+            },
+            "style": {
+              "grid_cell_column_pos": 0,
+              "grid_cell_column_span": 1,
+              "grid_cell_row_pos": 2,
+              "grid_cell_x_align": "LV_GRID_ALIGN_STRETCH",
+              "grid_cell_y_align": "LV_GRID_ALIGN_STRETCH"
+            },
+            "styleRules": [
+              {
+                "part": "MAIN",
+                "state": [
+                  "PRESSED"
+                ],
+                "props": {
+                  "bg_color": "#346182"
+                }
+              },
+              {
+                "part": "MAIN",
+                "state": [
+                  "DISABLED"
+                ],
+                "props": {
+                  "bg_color": "#192735",
+                  "opa": 150
+                }
+              }
+            ],
+            "bindings": [
+              {
+                "scope": "common",
+                "method": "state",
+                "value": [
+                  {
+                    "literal": 512
+                  },
+                  {
+                    "source": "dock.offline"
+                  }
+                ]
+              }
+            ],
+            "events": [
+              {
+                "event": "clicked",
+                "action": "dock.press",
+                "args": {
+                  "literal": "camera"
+                }
+              }
+            ],
+            "children": [
+              {
+                "id": "camera-icon",
+                "type": "image",
+                "props": {
+                  "src": "tabler.video"
+                },
+                "flags": {
+                  "CLICKABLE": false
+                },
+                "style": {
+                  "align": "LV_ALIGN_CENTER",
+                  "y": -13
+                }
+              },
+              {
+                "id": "camera-label",
+                "type": "label",
+                "props": {
+                  "text": "Camera",
+                  "long_mode": 1
+                },
+                "style": {
+                  "text_font": "montserrat_20",
+                  "text_color": "#edf2f8",
+                  "width": {
+                    "pct": 94
+                  },
+                  "height": 25,
+                  "align": "LV_ALIGN_CENTER",
+                  "y": 14,
+                  "text_align": "LV_TEXT_ALIGN_CENTER"
+                },
+                "bindings": [],
+                "flags": {
+                  "CLICKABLE": false
+                }
+              }
+            ]
+          },
+          {
+            "id": "screen",
+            "type": "button",
+            "styles": [
+              {
+                "ref": "global:key"
+              }
+            ],
+            "flags": {
+              "SCROLLABLE": false
+            },
+            "style": {
+              "grid_cell_column_pos": 1,
+              "grid_cell_column_span": 1,
+              "grid_cell_row_pos": 2,
+              "grid_cell_x_align": "LV_GRID_ALIGN_STRETCH",
+              "grid_cell_y_align": "LV_GRID_ALIGN_STRETCH"
+            },
+            "styleRules": [
+              {
+                "part": "MAIN",
+                "state": [
+                  "PRESSED"
+                ],
+                "props": {
+                  "bg_color": "#346182"
+                }
+              },
+              {
+                "part": "MAIN",
+                "state": [
+                  "DISABLED"
+                ],
+                "props": {
+                  "bg_color": "#192735",
+                  "opa": 150
+                }
+              }
+            ],
+            "bindings": [
+              {
+                "scope": "common",
+                "method": "state",
+                "value": [
+                  {
+                    "literal": 512
+                  },
+                  {
+                    "source": "dock.offline"
+                  }
+                ]
+              }
+            ],
+            "events": [
+              {
+                "event": "clicked",
+                "action": "dock.press",
+                "args": {
+                  "literal": "screen"
+                }
+              }
+            ],
+            "children": [
+              {
+                "id": "screen-icon",
+                "type": "image",
+                "props": {
+                  "src": "tabler.presentation"
+                },
+                "flags": {
+                  "CLICKABLE": false
+                },
+                "style": {
+                  "align": "LV_ALIGN_CENTER",
+                  "y": -13
+                }
+              },
+              {
+                "id": "screen-label",
+                "type": "label",
+                "props": {
+                  "text": "Screen",
+                  "long_mode": 1
+                },
+                "style": {
+                  "text_font": "montserrat_20",
+                  "text_color": "#edf2f8",
+                  "width": {
+                    "pct": 94
+                  },
+                  "height": 25,
+                  "align": "LV_ALIGN_CENTER",
+                  "y": 14,
+                  "text_align": "LV_TEXT_ALIGN_CENTER"
+                },
+                "bindings": [],
+                "flags": {
+                  "CLICKABLE": false
+                }
+              }
+            ]
+          },
+          {
+            "id": "brb",
+            "type": "button",
+            "styles": [
+              {
+                "ref": "global:key"
+              }
+            ],
+            "flags": {
+              "SCROLLABLE": false
+            },
+            "style": {
+              "grid_cell_column_pos": 2,
+              "grid_cell_column_span": 1,
+              "grid_cell_row_pos": 2,
+              "grid_cell_x_align": "LV_GRID_ALIGN_STRETCH",
+              "grid_cell_y_align": "LV_GRID_ALIGN_STRETCH"
+            },
+            "styleRules": [
+              {
+                "part": "MAIN",
+                "state": [
+                  "PRESSED"
+                ],
+                "props": {
+                  "bg_color": "#346182"
+                }
+              },
+              {
+                "part": "MAIN",
+                "state": [
+                  "DISABLED"
+                ],
+                "props": {
+                  "bg_color": "#192735",
+                  "opa": 150
+                }
+              }
+            ],
+            "bindings": [
+              {
+                "scope": "common",
+                "method": "state",
+                "value": [
+                  {
+                    "literal": 512
+                  },
+                  {
+                    "source": "dock.offline"
+                  }
+                ]
+              }
+            ],
+            "events": [
+              {
+                "event": "clicked",
+                "action": "dock.press",
+                "args": {
+                  "literal": "brb"
+                }
+              }
+            ],
+            "children": [
+              {
+                "id": "brb-icon",
+                "type": "image",
+                "props": {
+                  "src": "tabler.coffee"
+                },
+                "flags": {
+                  "CLICKABLE": false
+                },
+                "style": {
+                  "align": "LV_ALIGN_CENTER",
+                  "y": -13
+                }
+              },
+              {
+                "id": "brb-label",
+                "type": "label",
+                "props": {
+                  "text": "BRB",
+                  "long_mode": 1
+                },
+                "style": {
+                  "text_font": "montserrat_20",
+                  "text_color": "#edf2f8",
+                  "width": {
+                    "pct": 94
+                  },
+                  "height": 25,
+                  "align": "LV_ALIGN_CENTER",
+                  "y": 14,
+                  "text_align": "LV_TEXT_ALIGN_CENTER"
+                },
+                "bindings": [],
+                "flags": {
+                  "CLICKABLE": false
+                }
+              }
+            ]
+          },
+          {
+            "id": "sync",
+            "type": "button",
+            "styles": [
+              {
+                "ref": "global:key"
+              }
+            ],
+            "flags": {
+              "SCROLLABLE": false
+            },
+            "style": {
+              "grid_cell_column_pos": 3,
+              "grid_cell_column_span": 1,
+              "grid_cell_row_pos": 2,
+              "grid_cell_x_align": "LV_GRID_ALIGN_STRETCH",
+              "grid_cell_y_align": "LV_GRID_ALIGN_STRETCH"
+            },
+            "styleRules": [
+              {
+                "part": "MAIN",
+                "state": [
+                  "PRESSED"
+                ],
+                "props": {
+                  "bg_color": "#346182"
+                }
+              },
+              {
+                "part": "MAIN",
+                "state": [
+                  "DISABLED"
+                ],
+                "props": {
+                  "bg_color": "#192735",
+                  "opa": 150
+                }
+              }
+            ],
+            "bindings": [
+              {
+                "scope": "common",
+                "method": "state",
+                "value": [
+                  {
+                    "literal": 512
+                  },
+                  {
+                    "source": "dock.offline"
+                  }
+                ]
+              }
+            ],
+            "events": [
+              {
+                "event": "clicked",
+                "action": "dock.press",
+                "args": {
+                  "literal": "sync"
+                }
+              }
+            ],
+            "children": [
+              {
+                "id": "sync-icon",
+                "type": "image",
+                "props": {
+                  "src": "tabler.refresh"
+                },
+                "flags": {
+                  "CLICKABLE": false
+                },
+                "style": {
+                  "align": "LV_ALIGN_CENTER",
+                  "y": -13
+                }
+              },
+              {
+                "id": "sync-label",
+                "type": "label",
+                "props": {
+                  "text": "Sync",
+                  "long_mode": 1
+                },
+                "style": {
+                  "text_font": "montserrat_20",
+                  "text_color": "#edf2f8",
+                  "width": {
+                    "pct": 94
+                  },
+                  "height": 25,
+                  "align": "LV_ALIGN_CENTER",
+                  "y": 14,
+                  "text_align": "LV_TEXT_ALIGN_CENTER"
+                },
+                "bindings": [],
+                "flags": {
+                  "CLICKABLE": false
+                }
+              }
+            ]
+          },
+          {
+            "id": "mixer",
+            "type": "obj",
+            "flags": {
+              "SCROLLABLE": false
+            },
+            "style": {
+              "pad_all": 0,
+              "border_width": 0,
+              "radius": 0,
+              "bg_opa": 0,
+              "grid_cell_column_pos": 0,
+              "grid_cell_column_span": 4,
+              "grid_cell_row_pos": 3,
+              "grid_cell_x_align": "LV_GRID_ALIGN_STRETCH",
+              "grid_cell_y_align": "LV_GRID_ALIGN_STRETCH",
+              "layout": "LV_LAYOUT_GRID",
+              "grid_column_dsc_array": [
+                74,
+                {
+                  "fr": 1
+                },
+                64
+              ],
+              "grid_row_dsc_array": [
+                {
+                  "fr": 1
+                }
+              ],
+              "pad_column": 12
+            },
+            "children": [
+              {
+                "id": "mic-caption",
+                "type": "label",
+                "props": {
+                  "text": "Mic",
+                  "long_mode": 1
+                },
+                "style": {
+                  "text_font": "montserrat_20",
+                  "text_color": "#edf2f8",
+                  "grid_cell_column_pos": 0,
+                  "grid_cell_column_span": 1,
+                  "grid_cell_row_pos": 0,
+                  "grid_cell_x_align": "LV_GRID_ALIGN_STRETCH",
+                  "grid_cell_y_align": "LV_GRID_ALIGN_CENTER",
+                  "height": 24,
+                  "pad_left": 4
+                },
+                "bindings": []
+              },
+              {
+                "id": "mic-volume",
+                "type": "slider",
+                "props": {
+                  "min": 0,
+                  "max": 100,
+                  "value": 0
+                },
+                "style": {
+                  "grid_cell_column_pos": 1,
+                  "grid_cell_column_span": 1,
+                  "grid_cell_row_pos": 0,
+                  "grid_cell_x_align": "LV_GRID_ALIGN_STRETCH",
+                  "grid_cell_y_align": "LV_GRID_ALIGN_CENTER",
+                  "height": 18,
+                  "radius": 4,
+                  "bg_color": "#405367",
+                  "bg_opa": 255,
+                  "anim_duration": 0
+                },
+                "styleRules": [
+                  {
+                    "part": "INDICATOR",
+                    "props": {
+                      "bg_color": "#4589b4",
+                      "bg_opa": 255,
+                      "radius": 4
+                    }
+                  },
+                  {
+                    "part": "KNOB",
+                    "props": {
+                      "bg_color": "#edf2f8",
+                      "bg_opa": 255,
+                      "radius": 4,
+                      "pad_all": 8
+                    }
+                  },
+                  {
+                    "part": "MAIN",
+                    "state": [
+                      "DISABLED"
+                    ],
+                    "props": {
+                      "opa": 130
+                    }
+                  }
+                ],
+                "bindings": [
+                  {
+                    "scope": "common",
+                    "method": "state",
+                    "value": [
+                      {
+                        "literal": 512
+                      },
+                      {
+                        "source": "dock.level_disabled"
+                      }
+                    ]
+                  },
+                  {
+                    "method": "value",
+                    "value": {
+                      "source": "dock.level"
+                    }
+                  }
+                ],
+                "events": [
+                  {
+                    "event": "value_changed",
+                    "action": "dock.adjust",
+                    "args": {
+                      "event": "value"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "mic-value",
+                "type": "label",
+                "props": {
+                  "text": "--",
+                  "long_mode": 1
+                },
+                "style": {
+                  "text_font": "montserrat_20",
+                  "text_color": "#edf2f8",
+                  "grid_cell_column_pos": 2,
+                  "grid_cell_column_span": 1,
+                  "grid_cell_row_pos": 0,
+                  "grid_cell_x_align": "LV_GRID_ALIGN_STRETCH",
+                  "grid_cell_y_align": "LV_GRID_ALIGN_CENTER",
+                  "height": 24,
+                  "text_align": "LV_TEXT_ALIGN_RIGHT",
+                  "pad_right": 4
+                },
+                "bindings": [
+                  {
+                    "method": "text",
+                    "value": {
+                      "source": "dock.level_text"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

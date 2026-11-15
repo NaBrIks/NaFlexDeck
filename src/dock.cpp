@@ -1,0 +1,302 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Oleg Kozhevnikov
+#include <NaWServer/backends/tcp.h>
+#include "dock.hpp"
+
+#include <cbor.h>
+#include <cstring>
+#include <cstdio>
+
+namespace nasdeck
+{
+	using namespace lvgl_cbor;
+	using namespace NaWServer;
+
+	namespace
+	{
+		lv_image_dsc_t icon(const uint8_t *pixels, uint16_t size)
+		{
+			lv_image_dsc_t image{};
+			image.header.magic = LV_IMAGE_HEADER_MAGIC;
+			image.header.cf = LV_COLOR_FORMAT_ARGB8888;
+			image.header.w = size;
+			image.header.h = size;
+			image.header.stride = size * 4;
+			image.data = pixels;
+			image.data_size = size * size * 4;
+			return image;
+		}
+
+#include "ui/icons.generated.inc"
+
+		bool command(const uint8_t *bytes, size_t size, int &operation, std::vector<uint8_t> &payload)
+		{
+			CborParser parser;
+			CborValue root, item;
+			size_t count;
+			int version;
+			if(cbor_parser_init(bytes, size, 0, &parser, &root) != CborNoError ||
+			    !cbor_value_is_array(&root) || !cbor_value_is_length_known(&root) ||
+			    cbor_value_get_array_length(&root, &count) != CborNoError || count != 3 ||
+			    cbor_value_enter_container(&root, &item) != CborNoError ||
+			    !cbor_value_is_unsigned_integer(&item) ||
+			    cbor_value_get_int_checked(&item, &version) != CborNoError || version != 1 ||
+			    cbor_value_advance_fixed(&item) != CborNoError ||
+			    !cbor_value_is_unsigned_integer(&item) ||
+			    cbor_value_get_int_checked(&item,
+			    &operation) != CborNoError || (operation != 1 && operation != 2 && operation != 7) ||
+			    cbor_value_advance_fixed(&item) != CborNoError)
+				return false;
+
+			if(operation == 7)
+			{
+				int level;
+				if(!cbor_value_is_integer(&item) || cbor_value_get_int_checked(&item, &level) != CborNoError ||
+				    level < -1 || level > 100 || cbor_value_advance_fixed(&item) != CborNoError) return false;
+
+				payload.push_back(static_cast<uint8_t>(level + 1));
+				return cbor_value_get_next_byte(&item) == bytes + size;
+			}
+
+			if(!cbor_value_is_length_known(&item)) return false;
+
+			size_t length;
+			if(operation == 1)
+			{
+				if(!cbor_value_is_byte_string(&item) || cbor_value_get_string_length(&item, &length) != CborNoError ||
+				    length == 0 || length > max_project_bytes) return false;
+
+				payload.resize(length);
+				if(cbor_value_copy_byte_string(&item, payload.data(), &length, &item) != CborNoError) return false;
+			}
+			else
+			{
+				if(!cbor_value_is_text_string(&item) || cbor_value_get_string_length(&item, &length) != CborNoError ||
+				    length > 96) return false;
+
+				char text[97];
+				const auto start = cbor_value_get_next_byte(&item);
+				auto capacity = sizeof(text);
+				if(cbor_value_copy_text_string(&item, text, &capacity, &item) != CborNoError ||
+				    std::memchr(text, 0, length) ||
+				    cbor_parser_init(start, cbor_value_get_next_byte(&item) - start, 0, &parser,
+				    &root) != CborNoError ||
+				    cbor_value_validate(&root, CborValidateUtf8) != CborNoError) return false;
+
+				payload.assign(text, text + length);
+				return cbor_value_get_next_byte(&item) == bytes + size;
+			}
+
+			return cbor_value_get_next_byte(&item) == bytes + size;
+		}
+
+		std::vector<uint8_t> reply(int operation, const DataValue &payload)
+		{
+			return encode_data_value(DataValue::Array{1, operation, payload});
+		}
+
+	}
+
+	TcpOptions tcp_options(const char *address, uint16_t listen_port)
+	{
+		TcpOptions options;
+		options.bind_address = address;
+		options.port = listen_port;
+		options.max_websocket_clients = 1;
+		options.websocket_tx_block_size = max_packet_bytes;
+		options.websocket_tx_blocks = 3;
+		options.buffer_memory.max_bytes = 256 * 1024;
+		return options;
+	}
+
+	Dock::Dock(std::string token)
+	  : WebSocketEndpoint("/ws", {max_packet_bytes, 3, 1, 1024}),
+	    authorization_(token.empty() ? "" : "Bearer " + token)
+	{
+		onMessage([this](auto *client, auto *bytes, auto size, auto binary) {
+			receive(client, bytes, size, binary);
+		});
+	}
+
+	void Dock::handleRequest(Request *request, Response &response)
+	{
+		auto *exchange = static_cast<WebSocketExchange *>(request->transportExtension(&websocket_exchange_key));
+		if(exchange && exchange->opening())
+		{
+			if(request->header("Origin") ||
+			    (!authorization_.empty() && request->header("Authorization") != authorization_))
+			{
+				exchange->close();
+				return;
+			}
+
+			std::lock_guard<std::mutex> lock(mutex_);
+			++generation_;
+			pending_.clear();
+			WebSocketEndpoint::handleRequest(request, response);
+			if(auto *client = exchange->client())
+			{
+				const auto hello = reply(0, "NaSDeck");
+				(void)client->send_binary(hello.data(), hello.size());
+			}
+
+			return;
+		}
+
+		WebSocketEndpoint::handleRequest(request, response);
+	}
+
+	bool Dock::begin(const uint8_t *bytes, size_t length, std::string &error)
+	{
+		if(!data_.add_source({"dock.status", DataSchema::text(96)}, error) ||
+		    !data_.add_source({"dock.offline", DataSchema::boolean()}, error) ||
+		    !data_.add_source({"dock.level", DataSchema::integer(0, 100)}, error) ||
+		    !data_.add_source({"dock.level_text", DataSchema::text(5)}, error) ||
+		    !data_.add_source({"dock.level_disabled", DataSchema::boolean()}, error) ||
+		    !data_.add_action({"dock.adjust", DataSchema::integer(0, 100),
+		                       [this](const DataValue &value, std::string &) {
+								   if(!active_generation_) return false;
+
+								   pending_level_ = static_cast<int>(std::get<int64_t>(value.value));
+								   level(*pending_level_);
+								   return true;
+							   }}, error) ||
+		    !data_.add_action({"dock.press", DataSchema::text(63),
+		                       [this](const auto &key, auto &message) {
+								   return press(key, message);
+							   }}, error))
+			return false;
+
+		level(-1);
+		status("NaSDeck | Offline", true);
+		base_ = std::make_unique<ConstProjectSource>(bytes, length);
+		project_ = std::make_unique<ProjectService>(*base_, nullptr, ProjectPolicy{}, ProjectLimits{max_project_bytes},
+		        resources, sizeof(resources) / sizeof(resources[0]), nullptr, std::vector<ProjectStorageInfo>{}, &data_,
+		        ScreenViewport::Display);
+		if(!project_->begin(error)) return false;
+
+		ScreenReply result{};
+		if(project_->load_screen("", result)) return true;
+
+		error = result.error;
+		return false;
+	}
+
+	void Dock::level(int value)
+	{
+		std::string error;
+		if(value >= 0) data_.publish("dock.level", value, error);
+
+		data_.publish("dock.level_disabled", value < 0, error);
+		data_.publish("dock.level_text", value < 0 ? "--" : std::to_string(value) + "%", error);
+	}
+
+	void Dock::status(const std::string &message, bool offline)
+	{
+		std::string error;
+		data_.publish("dock.status", message, error);
+		data_.publish("dock.offline", offline, error);
+		data_.flush();
+	}
+
+	void Dock::receive(WebSocketClient *client, const uint8_t *bytes, size_t size, bool binary)
+	{
+		Command incoming;
+		incoming.payload = std::make_shared<std::vector<uint8_t> >();
+		if(binary && size && command(bytes, size, incoming.operation, *incoming.payload))
+		{
+			std::lock_guard<std::mutex> lock(mutex_);
+			if(pending_.size() < 4)
+			{
+				pending_.push_back(std::move(incoming));
+				return;
+			}
+		}
+
+		const auto error = reply(5, "Invalid message or queue full");
+		(void)client->send_binary(error.data(), error.size());
+	}
+
+	bool Dock::send(uint64_t generation, const DataValue &value)
+	{
+		const auto bytes = encode_data_value(value);
+		std::lock_guard<std::mutex> lock(mutex_);
+		return generation == generation_ && send_binary(bytes.data(), bytes.size()).queued == 1;
+	}
+
+	bool Dock::press(const DataValue &key, std::string &error)
+	{
+		if(active_generation_ && send(active_generation_, DataValue::Array{1, 4, key})) return true;
+
+		error = "Agent is unavailable";
+		return false;
+	}
+
+	void Dock::poll()
+	{
+		Command incoming;
+		uint64_t generation;
+		bool connected;
+		{
+			std::lock_guard<std::mutex> lock(mutex_);
+			generation = generation_;
+			connected = count() != 0;
+			if(connected && !pending_.empty())
+			{
+				incoming = std::move(pending_.front());
+				pending_.pop_front();
+			}
+		}
+
+		if(active_generation_ && (!connected || generation != active_generation_))
+		{
+			active_generation_ = 0;
+			pending_level_.reset();
+			level(-1);
+			status("NaSDeck | Offline", true);
+		}
+
+		if(incoming.payload)
+		{
+			const auto &payload = *incoming.payload;
+			if(incoming.operation == 1)
+			{
+				ScreenReply result{};
+				if(project_->preview({payload.data(), payload.size(), incoming.payload}, "", result))
+				{
+					active_generation_ = generation;
+					pending_level_.reset();
+					level(-1);
+					status("NaSDeck | Connected", false);
+					(void)send(generation, DataValue::Array{1, 3, true});
+				}
+				else
+				{
+					std::fprintf(stderr, "Profile rejected: %s\n", result.error);
+					(void)send(generation, DataValue::Array{1, 3, false});
+				}
+			}
+			else if(active_generation_ == generation)
+			{
+				if(incoming.operation == 7)
+				{
+					pending_level_.reset();
+					level(static_cast<int>(payload.front()) - 1);
+				}
+				else
+					status(std::string(payload.begin(), payload.end()), false);
+			}
+		}
+
+		const auto now = lv_tick_get();
+		if(pending_level_ && now - last_level_send_ >= 80)
+		{
+			last_level_send_ = now;
+			if(send(active_generation_, DataValue::Array{1, 6, *pending_level_}))
+				pending_level_.reset();
+		}
+
+		data_.flush();
+	}
+
+}

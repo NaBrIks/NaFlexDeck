@@ -1,0 +1,11 @@
+dependencies:
+  nacboruiforlvgl:
+    git: https://github.com/NaBrIks/NaCBORUIforLVGL.git
+    version: f0136e3730d3283ec571a21d4a49ff6716ca94fc
+  nawserver:
+    git: https://github.com/NaBrIks/NaWServer.git
+    version: 318732c3aca99d8af36f0b9373d126a9e339ef8e
+  espressif/cbor: "0.6.1~4"
+  lvgl/lvgl: "9.6.0"
+  espressif/esp_lcd_touch: "1.2.1"
+  espressif/esp_lcd_touch_gt911: "1.1.3"

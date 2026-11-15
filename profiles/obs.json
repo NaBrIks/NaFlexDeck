@@ -1,0 +1,44 @@
+{
+  "obs": {
+    "address": "ws://127.0.0.1:4455",
+    "microphone": "",
+    "desktopAudio": ""
+  },
+  "keys": {
+    "record": {
+      "label": "Record",
+      "obsAction": "record"
+    },
+    "pause": {
+      "label": "Pause rec",
+      "obsAction": "pause"
+    },
+    "mic": {
+      "label": "Mute mic",
+      "obsAction": "mute-mic"
+    },
+    "desktop": {
+      "label": "Mute PC",
+      "obsAction": "mute-desktop"
+    },
+    "camera": {
+      "label": "Camera",
+      "obsAction": "scene",
+      "scene": "Camera"
+    },
+    "screen": {
+      "label": "Screen",
+      "obsAction": "scene",
+      "scene": "Screen"
+    },
+    "brb": {
+      "label": "BRB",
+      "obsAction": "scene",
+      "scene": "BRB"
+    },
+    "sync": {
+      "label": "Sync",
+      "obsAction": "sync"
+    }
+  }
+}

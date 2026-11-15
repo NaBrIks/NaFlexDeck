@@ -1,0 +1,21 @@
+.pio/
+managed_components/
+local/
+**/bin/
+**/obj/
+sdkconfig*
+!sdkconfig.defaults
+src/wifi_secret.hpp
+
+# IDE and compiler output
+.vs/
+__pycache__/
+*.user
+*.suo
+*.log
+
+# Local credentials and profiles
+.env
+.env.*
+!.env.example
+*.local.json
