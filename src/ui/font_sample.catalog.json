@@ -1,0 +1,80 @@
+{
+  "contract": {
+    "title": "Font specimen",
+    "description": "Compare fixed raster fonts, a locally rasterized Roboto Mono TrueType font, and independent one-bit numeric glyphs. Size controls only the TrueType font. Bitmap scale selects 7, 14, or 21 pixel numeric glyphs. All text colors come from MAIN text styles.",
+    "preview": {
+      "width": 760,
+      "height": 220
+    },
+    "defaults": {
+      "text": "Aa 0123456789\n-60 -40 -20 -12 -6 0",
+      "family": 0,
+      "size": 20,
+      "bitmap_scale": 2
+    },
+    "methods": [
+      {
+        "alias": "text",
+        "opcode": 256,
+        "phase": 2,
+        "parameters": [
+          {
+            "type": "text",
+            "maxBytes": 512
+          }
+        ]
+      },
+      {
+        "alias": "family",
+        "opcode": 257,
+        "phase": 1,
+        "parameters": [
+          {
+            "type": "int32_t",
+            "values": [
+              0,
+              1,
+              2,
+              3,
+              4
+            ],
+            "labels": [
+              "Roboto Mono raster 20",
+              "Montserrat raster 14",
+              "Montserrat raster 20",
+              "Roboto Mono TrueType",
+              "One-bit numerals"
+            ]
+          }
+        ]
+      },
+      {
+        "alias": "size",
+        "opcode": 258,
+        "phase": 0,
+        "parameters": [
+          {
+            "type": "int32_t",
+            "min": 8,
+            "max": 48
+          }
+        ]
+      },
+      {
+        "alias": "bitmap_scale",
+        "opcode": 259,
+        "phase": 0,
+        "parameters": [
+          {
+            "type": "int32_t",
+            "min": 1,
+            "max": 3
+          }
+        ]
+      }
+    ]
+  },
+  "abi": "font-sample-1",
+  "id": 258,
+  "name": "font:sample"
+}

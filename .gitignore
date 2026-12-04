@@ -6,6 +6,7 @@ local/
 sdkconfig*
 !sdkconfig.defaults
 src/wifi_secret.hpp
+src/obs_secret.hpp
 
 # IDE and compiler output
 .vs/
@@ -13,6 +14,10 @@ __pycache__/
 *.user
 *.suo
 *.log
+*.bin
+*.elf
+*.map
+*.dmp
 
 # Local credentials and profiles
 .env

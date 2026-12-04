@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Oleg Kozhevnikov
 // SPDX-FileCopyrightText: 2022 Espressif Systems (Shanghai) CO LTD
 // RGB wiring and frame ownership adapted from ESP32-yaidfws touch_lcd7.
-// Adapted for the application; see LICENSES.md and PROVENANCE.md.
+// Adapted for the application; see docs/architecture.md and CC0-1.0.txt.
 #include "board.hpp"
 #include "lvgl.h"
 #include "driver/i2c_master.h"
@@ -10,6 +10,7 @@
 #include "esp_lcd_panel_rgb.h"
 #include "esp_lcd_panel_ops.h"
 #include "esp_log.h"
+#include "esp_timer.h"
 #if APP_LCD7_TOUCH
 #include "esp_lcd_panel_io.h"
 #include "esp_lcd_touch_gt911.h"
@@ -27,6 +28,8 @@ namespace
 	uint32_t frames{}, vsyncs{};
 	uint32_t refreshes{}, rendered_areas{};
 	uint64_t rendered_pixels{};
+	uint64_t refresh_wait_us{};
+	uint32_t max_refresh_wait_us{};
 	int display_core{};
 	const uint16_t *last_frame{};
 	uint32_t touch_errors{};
@@ -108,9 +111,16 @@ namespace
 		// after the last rectangle: the panel must never scan a half-rendered frame.
 		if(lv_display_flush_is_last(display))
 		{
-			const auto previous = read(frames);
+			const auto started = esp_timer_get_time();
 			ESP_ERROR_CHECK(esp_lcd_panel_draw_bitmap(panel, 0, 0, 800, 480, pixels));
-			wait(frames, previous); wait(vsyncs, read(vsyncs));
+			// The bounce callback completes the old framebuffer and selects the
+			// submitted one. Count after submission so a pre-submit callback cannot
+			// release the old LVGL buffer; a further VSYNC wait is unnecessary.
+			const auto submitted = read(frames);
+			wait(frames, submitted);
+			const auto elapsed = static_cast<uint32_t>(esp_timer_get_time() - started);
+			refresh_wait_us += elapsed;
+			max_refresh_wait_us = std::max(max_refresh_wait_us, elapsed);
 			last_frame = reinterpret_cast<const uint16_t *>(pixels); ++refreshes;
 		}
 
@@ -140,7 +150,7 @@ uint32_t display_frame_count()
 
 DisplayRefreshStats display_refresh_stats()
 {
-	return {refreshes, rendered_areas, rendered_pixels, display_core};
+	return {refreshes, rendered_areas, rendered_pixels, display_core, refresh_wait_us, max_refresh_wait_us};
 }
 
 uint16_t display_pixel(int32_t x, int32_t y)

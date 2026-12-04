@@ -1,5 +1,7 @@
-# Preserve the shared S3's NVS/PHY/app and final project-storage region.
+# Match the installed Waveshare LCD7 OTA layout and shared storage.
 nvs, data, nvs, 0x9000, 0x6000,
 phy_init, data, phy, 0xf000, 0x1000,
-factory, app, factory, 0x10000, 0x500000,
+ota0, app, ota_0, 0x10000, 0x500000,
+otadata, data, ota, 0x510000, 0x2000,
+ota1, app, ota_1, 0x520000, 0x500000,
 project, data, spiffs, 0xC00000, 0x400000,

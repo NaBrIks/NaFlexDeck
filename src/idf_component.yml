@@ -4,7 +4,10 @@ dependencies:
     version: f0136e3730d3283ec571a21d4a49ff6716ca94fc
   nawserver:
     git: https://github.com/NaBrIks/NaWServer.git
-    version: 318732c3aca99d8af36f0b9373d126a9e339ef8e
+    version: 4bca2e54f8a7d3bf4b0c3eae6753d23bdc4cb011
+  nawfstore:
+    git: https://github.com/NaBrIks/NaWFstore.git
+    version: 3be125baaaae60da5f29b65079ab7f1a3674b80e
   espressif/cbor: "0.6.1~4"
   lvgl/lvgl: "9.6.0"
   espressif/esp_lcd_touch: "1.2.1"

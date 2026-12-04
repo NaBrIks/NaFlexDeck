@@ -1,0 +1,122 @@
+{
+  "contract": {
+    "title": "Audio gain fader",
+    "description": "Normalized 0..1000 gain fader with configurable decibel bounds in tenths. Range changes preserve the current physical gain. KNOB USER_1 is negative gain, the default KNOB is unity, USER_2 is positive gain. SELECTED line styles define the unity marker.",
+    "preview": {
+      "width": 480,
+      "height": 28
+    },
+    "defaults": {
+      "value": 1000,
+      "minimum_db": -960,
+      "maximum_db": 0,
+      "range": [
+        -960,
+        0
+      ],
+      "silence_at_min": true,
+      "orientation": 0
+    },
+    "methods": [
+      {
+        "alias": "value",
+        "opcode": 256,
+        "phase": 2,
+        "parameters": [
+          {
+            "type": "int32_t",
+            "min": 0,
+            "max": 1000
+          }
+        ]
+      },
+      {
+        "alias": "minimum_db",
+        "opcode": 257,
+        "phase": 0,
+        "parameters": [
+          {
+            "type": "int32_t",
+            "min": -1000,
+            "max": 260
+          }
+        ]
+      },
+      {
+        "alias": "maximum_db",
+        "opcode": 258,
+        "phase": 0,
+        "parameters": [
+          {
+            "type": "int32_t",
+            "min": -1000,
+            "max": 260
+          }
+        ]
+      },
+      {
+        "alias": "range",
+        "opcode": 259,
+        "phase": 0,
+        "constraint": "ascending",
+        "parameters": [
+          {
+            "type": "int32_t",
+            "min": -1000,
+            "max": 260
+          },
+          {
+            "type": "int32_t",
+            "min": -1000,
+            "max": 260
+          }
+        ]
+      },
+      {
+        "alias": "silence_at_min",
+        "opcode": 260,
+        "phase": 0,
+        "parameters": [
+          "bool"
+        ]
+      },
+      {
+        "alias": "orientation",
+        "opcode": 261,
+        "phase": 0,
+        "parameters": [
+          {
+            "type": "int32_t",
+            "values": [
+              0,
+              1,
+              2
+            ]
+          }
+        ]
+      }
+    ],
+    "events": [
+      {
+        "name": "value_changed",
+        "value": {
+          "type": "integer",
+          "min": 0,
+          "max": 1000
+        }
+      },
+      {
+        "name": "clicked"
+      },
+      {
+        "name": "ready"
+      },
+      {
+        "name": "long_pressed"
+      }
+    ]
+  },
+  "abi": "audio-fader-1",
+  "id": 257,
+  "name": "audio:fader"
+}

@@ -1,0 +1,1124 @@
+{
+  "format": "lvgl-project-1",
+  "manifest": {
+    "id": "nasdeck",
+    "name": "NaSDeck",
+    "entry": "dock"
+  },
+  "styles": {
+    "key": {
+      "scope": "global",
+      "name": "key",
+      "attach": false,
+      "props": {
+        "bg_color": "#203142",
+        "bg_opa": 255,
+        "border_color": "#405367",
+        "border_width": 1,
+        "radius": 0,
+        "pad_all": 0,
+        "text_color": "#edf2f8",
+        "text_font": "montserrat_20"
+      }
+    }
+  },
+  "screens": {
+    "dock": {
+      "format": "lvgl-screen-draft-1",
+      "id": "dock",
+      "name": "Dock",
+      "size": {
+        "width": 480,
+        "height": 320
+      },
+      "theme": "none",
+      "styles": {},
+      "root": {
+        "id": "root",
+        "type": "obj",
+        "flags": {
+          "SCROLLABLE": false
+        },
+        "style": {
+          "width": {
+            "pct": 100
+          },
+          "height": {
+            "pct": 100
+          },
+          "layout": "LV_LAYOUT_GRID",
+          "grid_column_dsc_array": [
+            {
+              "fr": 1
+            },
+            {
+              "fr": 1
+            },
+            {
+              "fr": 1
+            },
+            {
+              "fr": 1
+            }
+          ],
+          "grid_row_dsc_array": [
+            30,
+            {
+              "fr": 1
+            },
+            {
+              "fr": 1
+            },
+            {
+              "fr": 1
+            }
+          ],
+          "pad_all": 6,
+          "pad_row": 4,
+          "pad_column": 4,
+          "bg_color": "#131e29",
+          "bg_opa": 255,
+          "border_width": 0,
+          "radius": 0
+        },
+        "children": [
+          {
+            "id": "status",
+            "type": "label",
+            "props": {
+              "text": "NaSDeck | Offline",
+              "long_mode": 4
+            },
+            "style": {
+              "grid_cell_column_pos": 0,
+              "grid_cell_column_span": 4,
+              "grid_cell_row_pos": 0,
+              "grid_cell_x_align": "LV_GRID_ALIGN_STRETCH",
+              "grid_cell_y_align": "LV_GRID_ALIGN_STRETCH",
+              "text_color": "#b7ccdf",
+              "text_font": "montserrat_20",
+              "pad_left": 4,
+              "pad_top": 3
+            },
+            "bindings": [
+              {
+                "method": "text",
+                "value": {
+                  "source": "dock.status"
+                }
+              }
+            ]
+          },
+          {
+            "id": "key-01",
+            "type": "button",
+            "flags": {
+              "SCROLLABLE": false
+            },
+            "styles": [
+              {
+                "ref": "global:key"
+              }
+            ],
+            "style": {
+              "grid_cell_column_pos": 0,
+              "grid_cell_column_span": 1,
+              "grid_cell_row_pos": 1,
+              "grid_cell_x_align": "LV_GRID_ALIGN_STRETCH",
+              "grid_cell_y_align": "LV_GRID_ALIGN_STRETCH"
+            },
+            "styleRules": [
+              {
+                "part": "MAIN",
+                "state": [
+                  "PRESSED"
+                ],
+                "props": {
+                  "bg_color": "#346182"
+                }
+              },
+              {
+                "part": "MAIN",
+                "state": [
+                  "DISABLED"
+                ],
+                "props": {
+                  "text_color": "#8b9bab",
+                  "bg_color": "#192735"
+                }
+              }
+            ],
+            "bindings": [
+              {
+                "scope": "common",
+                "method": "state",
+                "value": [
+                  {
+                    "literal": 512
+                  },
+                  {
+                    "source": "dock.offline"
+                  }
+                ]
+              }
+            ],
+            "events": [
+              {
+                "event": "clicked",
+                "action": "dock.press",
+                "args": {
+                  "literal": "key-01"
+                }
+              }
+            ],
+            "children": [
+              {
+                "id": "key-01-label",
+                "type": "label",
+                "flags": {
+                  "CLICKABLE": false
+                },
+                "props": {
+                  "text": "Key 1",
+                  "long_mode": 1
+                },
+                "style": {
+                  "align": "LV_ALIGN_CENTER",
+                  "width": {
+                    "pct": 94
+                  },
+                  "text_align": "LV_TEXT_ALIGN_CENTER",
+                  "height": 25
+                }
+              }
+            ]
+          },
+          {
+            "id": "key-02",
+            "type": "button",
+            "flags": {
+              "SCROLLABLE": false
+            },
+            "styles": [
+              {
+                "ref": "global:key"
+              }
+            ],
+            "style": {
+              "grid_cell_column_pos": 1,
+              "grid_cell_column_span": 1,
+              "grid_cell_row_pos": 1,
+              "grid_cell_x_align": "LV_GRID_ALIGN_STRETCH",
+              "grid_cell_y_align": "LV_GRID_ALIGN_STRETCH"
+            },
+            "styleRules": [
+              {
+                "part": "MAIN",
+                "state": [
+                  "PRESSED"
+                ],
+                "props": {
+                  "bg_color": "#346182"
+                }
+              },
+              {
+                "part": "MAIN",
+                "state": [
+                  "DISABLED"
+                ],
+                "props": {
+                  "text_color": "#8b9bab",
+                  "bg_color": "#192735"
+                }
+              }
+            ],
+            "bindings": [
+              {
+                "scope": "common",
+                "method": "state",
+                "value": [
+                  {
+                    "literal": 512
+                  },
+                  {
+                    "source": "dock.offline"
+                  }
+                ]
+              }
+            ],
+            "events": [
+              {
+                "event": "clicked",
+                "action": "dock.press",
+                "args": {
+                  "literal": "key-02"
+                }
+              }
+            ],
+            "children": [
+              {
+                "id": "key-02-label",
+                "type": "label",
+                "flags": {
+                  "CLICKABLE": false
+                },
+                "props": {
+                  "text": "Key 2",
+                  "long_mode": 1
+                },
+                "style": {
+                  "align": "LV_ALIGN_CENTER",
+                  "width": {
+                    "pct": 94
+                  },
+                  "text_align": "LV_TEXT_ALIGN_CENTER",
+                  "height": 25
+                }
+              }
+            ]
+          },
+          {
+            "id": "key-03",
+            "type": "button",
+            "flags": {
+              "SCROLLABLE": false
+            },
+            "styles": [
+              {
+                "ref": "global:key"
+              }
+            ],
+            "style": {
+              "grid_cell_column_pos": 2,
+              "grid_cell_column_span": 1,
+              "grid_cell_row_pos": 1,
+              "grid_cell_x_align": "LV_GRID_ALIGN_STRETCH",
+              "grid_cell_y_align": "LV_GRID_ALIGN_STRETCH"
+            },
+            "styleRules": [
+              {
+                "part": "MAIN",
+                "state": [
+                  "PRESSED"
+                ],
+                "props": {
+                  "bg_color": "#346182"
+                }
+              },
+              {
+                "part": "MAIN",
+                "state": [
+                  "DISABLED"
+                ],
+                "props": {
+                  "text_color": "#8b9bab",
+                  "bg_color": "#192735"
+                }
+              }
+            ],
+            "bindings": [
+              {
+                "scope": "common",
+                "method": "state",
+                "value": [
+                  {
+                    "literal": 512
+                  },
+                  {
+                    "source": "dock.offline"
+                  }
+                ]
+              }
+            ],
+            "events": [
+              {
+                "event": "clicked",
+                "action": "dock.press",
+                "args": {
+                  "literal": "key-03"
+                }
+              }
+            ],
+            "children": [
+              {
+                "id": "key-03-label",
+                "type": "label",
+                "flags": {
+                  "CLICKABLE": false
+                },
+                "props": {
+                  "text": "Key 3",
+                  "long_mode": 1
+                },
+                "style": {
+                  "align": "LV_ALIGN_CENTER",
+                  "width": {
+                    "pct": 94
+                  },
+                  "text_align": "LV_TEXT_ALIGN_CENTER",
+                  "height": 25
+                }
+              }
+            ]
+          },
+          {
+            "id": "key-04",
+            "type": "button",
+            "flags": {
+              "SCROLLABLE": false
+            },
+            "styles": [
+              {
+                "ref": "global:key"
+              }
+            ],
+            "style": {
+              "grid_cell_column_pos": 3,
+              "grid_cell_column_span": 1,
+              "grid_cell_row_pos": 1,
+              "grid_cell_x_align": "LV_GRID_ALIGN_STRETCH",
+              "grid_cell_y_align": "LV_GRID_ALIGN_STRETCH"
+            },
+            "styleRules": [
+              {
+                "part": "MAIN",
+                "state": [
+                  "PRESSED"
+                ],
+                "props": {
+                  "bg_color": "#346182"
+                }
+              },
+              {
+                "part": "MAIN",
+                "state": [
+                  "DISABLED"
+                ],
+                "props": {
+                  "text_color": "#8b9bab",
+                  "bg_color": "#192735"
+                }
+              }
+            ],
+            "bindings": [
+              {
+                "scope": "common",
+                "method": "state",
+                "value": [
+                  {
+                    "literal": 512
+                  },
+                  {
+                    "source": "dock.offline"
+                  }
+                ]
+              }
+            ],
+            "events": [
+              {
+                "event": "clicked",
+                "action": "dock.press",
+                "args": {
+                  "literal": "key-04"
+                }
+              }
+            ],
+            "children": [
+              {
+                "id": "key-04-label",
+                "type": "label",
+                "flags": {
+                  "CLICKABLE": false
+                },
+                "props": {
+                  "text": "Key 4",
+                  "long_mode": 1
+                },
+                "style": {
+                  "align": "LV_ALIGN_CENTER",
+                  "width": {
+                    "pct": 94
+                  },
+                  "text_align": "LV_TEXT_ALIGN_CENTER",
+                  "height": 25
+                }
+              }
+            ]
+          },
+          {
+            "id": "key-05",
+            "type": "button",
+            "flags": {
+              "SCROLLABLE": false
+            },
+            "styles": [
+              {
+                "ref": "global:key"
+              }
+            ],
+            "style": {
+              "grid_cell_column_pos": 0,
+              "grid_cell_column_span": 1,
+              "grid_cell_row_pos": 2,
+              "grid_cell_x_align": "LV_GRID_ALIGN_STRETCH",
+              "grid_cell_y_align": "LV_GRID_ALIGN_STRETCH"
+            },
+            "styleRules": [
+              {
+                "part": "MAIN",
+                "state": [
+                  "PRESSED"
+                ],
+                "props": {
+                  "bg_color": "#346182"
+                }
+              },
+              {
+                "part": "MAIN",
+                "state": [
+                  "DISABLED"
+                ],
+                "props": {
+                  "text_color": "#8b9bab",
+                  "bg_color": "#192735"
+                }
+              }
+            ],
+            "bindings": [
+              {
+                "scope": "common",
+                "method": "state",
+                "value": [
+                  {
+                    "literal": 512
+                  },
+                  {
+                    "source": "dock.offline"
+                  }
+                ]
+              }
+            ],
+            "events": [
+              {
+                "event": "clicked",
+                "action": "dock.press",
+                "args": {
+                  "literal": "key-05"
+                }
+              }
+            ],
+            "children": [
+              {
+                "id": "key-05-label",
+                "type": "label",
+                "flags": {
+                  "CLICKABLE": false
+                },
+                "props": {
+                  "text": "Key 5",
+                  "long_mode": 1
+                },
+                "style": {
+                  "align": "LV_ALIGN_CENTER",
+                  "width": {
+                    "pct": 94
+                  },
+                  "text_align": "LV_TEXT_ALIGN_CENTER",
+                  "height": 25
+                }
+              }
+            ]
+          },
+          {
+            "id": "key-06",
+            "type": "button",
+            "flags": {
+              "SCROLLABLE": false
+            },
+            "styles": [
+              {
+                "ref": "global:key"
+              }
+            ],
+            "style": {
+              "grid_cell_column_pos": 1,
+              "grid_cell_column_span": 1,
+              "grid_cell_row_pos": 2,
+              "grid_cell_x_align": "LV_GRID_ALIGN_STRETCH",
+              "grid_cell_y_align": "LV_GRID_ALIGN_STRETCH"
+            },
+            "styleRules": [
+              {
+                "part": "MAIN",
+                "state": [
+                  "PRESSED"
+                ],
+                "props": {
+                  "bg_color": "#346182"
+                }
+              },
+              {
+                "part": "MAIN",
+                "state": [
+                  "DISABLED"
+                ],
+                "props": {
+                  "text_color": "#8b9bab",
+                  "bg_color": "#192735"
+                }
+              }
+            ],
+            "bindings": [
+              {
+                "scope": "common",
+                "method": "state",
+                "value": [
+                  {
+                    "literal": 512
+                  },
+                  {
+                    "source": "dock.offline"
+                  }
+                ]
+              }
+            ],
+            "events": [
+              {
+                "event": "clicked",
+                "action": "dock.press",
+                "args": {
+                  "literal": "key-06"
+                }
+              }
+            ],
+            "children": [
+              {
+                "id": "key-06-label",
+                "type": "label",
+                "flags": {
+                  "CLICKABLE": false
+                },
+                "props": {
+                  "text": "Key 6",
+                  "long_mode": 1
+                },
+                "style": {
+                  "align": "LV_ALIGN_CENTER",
+                  "width": {
+                    "pct": 94
+                  },
+                  "text_align": "LV_TEXT_ALIGN_CENTER",
+                  "height": 25
+                }
+              }
+            ]
+          },
+          {
+            "id": "key-07",
+            "type": "button",
+            "flags": {
+              "SCROLLABLE": false
+            },
+            "styles": [
+              {
+                "ref": "global:key"
+              }
+            ],
+            "style": {
+              "grid_cell_column_pos": 2,
+              "grid_cell_column_span": 1,
+              "grid_cell_row_pos": 2,
+              "grid_cell_x_align": "LV_GRID_ALIGN_STRETCH",
+              "grid_cell_y_align": "LV_GRID_ALIGN_STRETCH"
+            },
+            "styleRules": [
+              {
+                "part": "MAIN",
+                "state": [
+                  "PRESSED"
+                ],
+                "props": {
+                  "bg_color": "#346182"
+                }
+              },
+              {
+                "part": "MAIN",
+                "state": [
+                  "DISABLED"
+                ],
+                "props": {
+                  "text_color": "#8b9bab",
+                  "bg_color": "#192735"
+                }
+              }
+            ],
+            "bindings": [
+              {
+                "scope": "common",
+                "method": "state",
+                "value": [
+                  {
+                    "literal": 512
+                  },
+                  {
+                    "source": "dock.offline"
+                  }
+                ]
+              }
+            ],
+            "events": [
+              {
+                "event": "clicked",
+                "action": "dock.press",
+                "args": {
+                  "literal": "key-07"
+                }
+              }
+            ],
+            "children": [
+              {
+                "id": "key-07-label",
+                "type": "label",
+                "flags": {
+                  "CLICKABLE": false
+                },
+                "props": {
+                  "text": "Key 7",
+                  "long_mode": 1
+                },
+                "style": {
+                  "align": "LV_ALIGN_CENTER",
+                  "width": {
+                    "pct": 94
+                  },
+                  "text_align": "LV_TEXT_ALIGN_CENTER",
+                  "height": 25
+                }
+              }
+            ]
+          },
+          {
+            "id": "key-08",
+            "type": "button",
+            "flags": {
+              "SCROLLABLE": false
+            },
+            "styles": [
+              {
+                "ref": "global:key"
+              }
+            ],
+            "style": {
+              "grid_cell_column_pos": 3,
+              "grid_cell_column_span": 1,
+              "grid_cell_row_pos": 2,
+              "grid_cell_x_align": "LV_GRID_ALIGN_STRETCH",
+              "grid_cell_y_align": "LV_GRID_ALIGN_STRETCH"
+            },
+            "styleRules": [
+              {
+                "part": "MAIN",
+                "state": [
+                  "PRESSED"
+                ],
+                "props": {
+                  "bg_color": "#346182"
+                }
+              },
+              {
+                "part": "MAIN",
+                "state": [
+                  "DISABLED"
+                ],
+                "props": {
+                  "text_color": "#8b9bab",
+                  "bg_color": "#192735"
+                }
+              }
+            ],
+            "bindings": [
+              {
+                "scope": "common",
+                "method": "state",
+                "value": [
+                  {
+                    "literal": 512
+                  },
+                  {
+                    "source": "dock.offline"
+                  }
+                ]
+              }
+            ],
+            "events": [
+              {
+                "event": "clicked",
+                "action": "dock.press",
+                "args": {
+                  "literal": "key-08"
+                }
+              }
+            ],
+            "children": [
+              {
+                "id": "key-08-label",
+                "type": "label",
+                "flags": {
+                  "CLICKABLE": false
+                },
+                "props": {
+                  "text": "Key 8",
+                  "long_mode": 1
+                },
+                "style": {
+                  "align": "LV_ALIGN_CENTER",
+                  "width": {
+                    "pct": 94
+                  },
+                  "text_align": "LV_TEXT_ALIGN_CENTER",
+                  "height": 25
+                }
+              }
+            ]
+          },
+          {
+            "id": "key-09",
+            "type": "button",
+            "flags": {
+              "SCROLLABLE": false
+            },
+            "styles": [
+              {
+                "ref": "global:key"
+              }
+            ],
+            "style": {
+              "grid_cell_column_pos": 0,
+              "grid_cell_column_span": 1,
+              "grid_cell_row_pos": 3,
+              "grid_cell_x_align": "LV_GRID_ALIGN_STRETCH",
+              "grid_cell_y_align": "LV_GRID_ALIGN_STRETCH"
+            },
+            "styleRules": [
+              {
+                "part": "MAIN",
+                "state": [
+                  "PRESSED"
+                ],
+                "props": {
+                  "bg_color": "#346182"
+                }
+              },
+              {
+                "part": "MAIN",
+                "state": [
+                  "DISABLED"
+                ],
+                "props": {
+                  "text_color": "#8b9bab",
+                  "bg_color": "#192735"
+                }
+              }
+            ],
+            "bindings": [
+              {
+                "scope": "common",
+                "method": "state",
+                "value": [
+                  {
+                    "literal": 512
+                  },
+                  {
+                    "source": "dock.offline"
+                  }
+                ]
+              }
+            ],
+            "events": [
+              {
+                "event": "clicked",
+                "action": "dock.press",
+                "args": {
+                  "literal": "key-09"
+                }
+              }
+            ],
+            "children": [
+              {
+                "id": "key-09-label",
+                "type": "label",
+                "flags": {
+                  "CLICKABLE": false
+                },
+                "props": {
+                  "text": "Key 9",
+                  "long_mode": 1
+                },
+                "style": {
+                  "align": "LV_ALIGN_CENTER",
+                  "width": {
+                    "pct": 94
+                  },
+                  "text_align": "LV_TEXT_ALIGN_CENTER",
+                  "height": 25
+                }
+              }
+            ]
+          },
+          {
+            "id": "key-10",
+            "type": "button",
+            "flags": {
+              "SCROLLABLE": false
+            },
+            "styles": [
+              {
+                "ref": "global:key"
+              }
+            ],
+            "style": {
+              "grid_cell_column_pos": 1,
+              "grid_cell_column_span": 1,
+              "grid_cell_row_pos": 3,
+              "grid_cell_x_align": "LV_GRID_ALIGN_STRETCH",
+              "grid_cell_y_align": "LV_GRID_ALIGN_STRETCH"
+            },
+            "styleRules": [
+              {
+                "part": "MAIN",
+                "state": [
+                  "PRESSED"
+                ],
+                "props": {
+                  "bg_color": "#346182"
+                }
+              },
+              {
+                "part": "MAIN",
+                "state": [
+                  "DISABLED"
+                ],
+                "props": {
+                  "text_color": "#8b9bab",
+                  "bg_color": "#192735"
+                }
+              }
+            ],
+            "bindings": [
+              {
+                "scope": "common",
+                "method": "state",
+                "value": [
+                  {
+                    "literal": 512
+                  },
+                  {
+                    "source": "dock.offline"
+                  }
+                ]
+              }
+            ],
+            "events": [
+              {
+                "event": "clicked",
+                "action": "dock.press",
+                "args": {
+                  "literal": "key-10"
+                }
+              }
+            ],
+            "children": [
+              {
+                "id": "key-10-label",
+                "type": "label",
+                "flags": {
+                  "CLICKABLE": false
+                },
+                "props": {
+                  "text": "Key 10",
+                  "long_mode": 1
+                },
+                "style": {
+                  "align": "LV_ALIGN_CENTER",
+                  "width": {
+                    "pct": 94
+                  },
+                  "text_align": "LV_TEXT_ALIGN_CENTER",
+                  "height": 25
+                }
+              }
+            ]
+          },
+          {
+            "id": "key-11",
+            "type": "button",
+            "flags": {
+              "SCROLLABLE": false
+            },
+            "styles": [
+              {
+                "ref": "global:key"
+              }
+            ],
+            "style": {
+              "grid_cell_column_pos": 2,
+              "grid_cell_column_span": 1,
+              "grid_cell_row_pos": 3,
+              "grid_cell_x_align": "LV_GRID_ALIGN_STRETCH",
+              "grid_cell_y_align": "LV_GRID_ALIGN_STRETCH"
+            },
+            "styleRules": [
+              {
+                "part": "MAIN",
+                "state": [
+                  "PRESSED"
+                ],
+                "props": {
+                  "bg_color": "#346182"
+                }
+              },
+              {
+                "part": "MAIN",
+                "state": [
+                  "DISABLED"
+                ],
+                "props": {
+                  "text_color": "#8b9bab",
+                  "bg_color": "#192735"
+                }
+              }
+            ],
+            "bindings": [
+              {
+                "scope": "common",
+                "method": "state",
+                "value": [
+                  {
+                    "literal": 512
+                  },
+                  {
+                    "source": "dock.offline"
+                  }
+                ]
+              }
+            ],
+            "events": [
+              {
+                "event": "clicked",
+                "action": "dock.press",
+                "args": {
+                  "literal": "key-11"
+                }
+              }
+            ],
+            "children": [
+              {
+                "id": "key-11-label",
+                "type": "label",
+                "flags": {
+                  "CLICKABLE": false
+                },
+                "props": {
+                  "text": "Key 11",
+                  "long_mode": 1
+                },
+                "style": {
+                  "align": "LV_ALIGN_CENTER",
+                  "width": {
+                    "pct": 94
+                  },
+                  "text_align": "LV_TEXT_ALIGN_CENTER",
+                  "height": 25
+                }
+              }
+            ]
+          },
+          {
+            "id": "key-12",
+            "type": "button",
+            "flags": {
+              "SCROLLABLE": false
+            },
+            "styles": [
+              {
+                "ref": "global:key"
+              }
+            ],
+            "style": {
+              "grid_cell_column_pos": 3,
+              "grid_cell_column_span": 1,
+              "grid_cell_row_pos": 3,
+              "grid_cell_x_align": "LV_GRID_ALIGN_STRETCH",
+              "grid_cell_y_align": "LV_GRID_ALIGN_STRETCH"
+            },
+            "styleRules": [
+              {
+                "part": "MAIN",
+                "state": [
+                  "PRESSED"
+                ],
+                "props": {
+                  "bg_color": "#346182"
+                }
+              },
+              {
+                "part": "MAIN",
+                "state": [
+                  "DISABLED"
+                ],
+                "props": {
+                  "text_color": "#8b9bab",
+                  "bg_color": "#192735"
+                }
+              }
+            ],
+            "bindings": [
+              {
+                "scope": "common",
+                "method": "state",
+                "value": [
+                  {
+                    "literal": 512
+                  },
+                  {
+                    "source": "dock.offline"
+                  }
+                ]
+              }
+            ],
+            "events": [
+              {
+                "event": "clicked",
+                "action": "dock.press",
+                "args": {
+                  "literal": "key-12"
+                }
+              }
+            ],
+            "children": [
+              {
+                "id": "key-12-label",
+                "type": "label",
+                "flags": {
+                  "CLICKABLE": false
+                },
+                "props": {
+                  "text": "Key 12",
+                  "long_mode": 1
+                },
+                "style": {
+                  "align": "LV_ALIGN_CENTER",
+                  "width": {
+                    "pct": 94
+                  },
+                  "text_align": "LV_TEXT_ALIGN_CENTER",
+                  "height": 25
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

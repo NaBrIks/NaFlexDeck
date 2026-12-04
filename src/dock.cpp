@@ -2,10 +2,19 @@
 // Copyright (c) 2026 Oleg Kozhevnikov
 #include <NaWServer/backends/tcp.h>
 #include "dock.hpp"
+#include "audio_meter_widget.hpp"
+#include "audio_fader_widget.hpp"
+#include "font_sample_widget.hpp"
+#include "panel_probe.hpp"
+#ifdef ESP_PLATFORM
+#include <NaWServer/backends/esp_idf_memory.h>
+#endif
 
 #include <cbor.h>
 #include <cstring>
 #include <cstdio>
+
+extern "C" { LV_FONT_DECLARE(obs_font_14); LV_FONT_DECLARE(obs_font_20); LV_FONT_DECLARE(obs_digits_32); }
 
 namespace nasdeck
 {
@@ -14,6 +23,9 @@ namespace nasdeck
 
 	namespace
 	{
+		// Outgoing messages stay small, but this backend currently requires TX
+		// blocks at least as large as the endpoint's common RX/TX frame limit.
+		constexpr size_t outgoing_block_bytes = 24 * 1024 + 128;
 		lv_image_dsc_t icon(const uint8_t *pixels, uint16_t size)
 		{
 			lv_image_dsc_t image{};
@@ -44,7 +56,7 @@ namespace nasdeck
 			    cbor_value_advance_fixed(&item) != CborNoError ||
 			    !cbor_value_is_unsigned_integer(&item) ||
 			    cbor_value_get_int_checked(&item,
-			    &operation) != CborNoError || (operation != 1 && operation != 2 && operation != 7) ||
+			    &operation) != CborNoError || (operation != 1 && operation != 2 && operation != 7 && operation != 8) ||
 			    cbor_value_advance_fixed(&item) != CborNoError)
 				return false;
 
@@ -105,13 +117,18 @@ namespace nasdeck
 		options.max_websocket_clients = 1;
 		options.websocket_tx_block_size = max_packet_bytes;
 		options.websocket_tx_blocks = 3;
-		options.buffer_memory.max_bytes = 256 * 1024;
+		// Three TX blocks and two RX buffers plus HTTP/metadata reservations.
+		options.buffer_memory.max_bytes = 512 * 1024;
+#ifdef ESP_PLATFORM
+		options.buffer_memory.allocator = espIdfBufferAllocator(EspIdfMemoryPolicy::PreferPsram);
+#endif
 		return options;
 	}
 
-	Dock::Dock(std::string token)
-	  : WebSocketEndpoint("/ws", {max_packet_bytes, 3, 1, 1024}),
-	    authorization_(token.empty() ? "" : "Bearer " + token)
+	Dock::Dock(std::string token, ObsController *obs)
+	  : WebSocketEndpoint("/ws", {max_packet_bytes, 3, 1, 3 * outgoing_block_bytes}),
+	    authorization_(token.empty() ? "" : "Bearer " + token),
+	    obs_(obs)
 	{
 		onMessage([this](auto *client, auto *bytes, auto size, auto binary) {
 			receive(client, bytes, size, binary);
@@ -146,6 +163,13 @@ namespace nasdeck
 		WebSocketEndpoint::handleRequest(request, response);
 	}
 
+	Dock::~Dock()
+	{
+		probe_.reset();
+		// Widget callbacks refer to gain_edits_ while their screen is destroyed.
+		project_.reset();
+	}
+
 	bool Dock::begin(const uint8_t *bytes, size_t length, std::string &error)
 	{
 		if(!data_.add_source({"dock.status", DataSchema::text(96)}, error) ||
@@ -169,11 +193,26 @@ namespace nasdeck
 
 		level(-1);
 		status("NaSDeck | Offline", true);
+		if(!begin_obs(error) || !begin_ui_state(error)) return false;
+
+		if(!data_.add_source({"dock.network", DataSchema::text(128)}, error) ||
+		    !data_.add_source({"dock.ip", DataSchema::text(64)}, error) ||
+		    !data_.add_source({"dock.network_online", DataSchema::boolean()}, error) ||
+		    !data_.add_source({"dock.rssi", DataSchema::text(16)}, error)) return false;
+
+		network_status(false, "");
+
+		register_audio_meter(widgets_);
+		register_audio_fader(widgets_);
+		register_font_sample(widgets_);
 		base_ = std::make_unique<ConstProjectSource>(bytes, length);
 		project_ = std::make_unique<ProjectService>(*base_, nullptr, ProjectPolicy{}, ProjectLimits{max_project_bytes},
-		        resources, sizeof(resources) / sizeof(resources[0]), nullptr, std::vector<ProjectStorageInfo>{}, &data_,
+		        resources, sizeof(resources) / sizeof(resources[0]), &widgets_, std::vector<ProjectStorageInfo>{},
+		        &data_,
 		        ScreenViewport::Display);
 		if(!project_->begin(error)) return false;
+
+		probe_ = std::make_unique<PanelProbe>(*project_, obs_);
 
 		ScreenReply result{};
 		if(project_->load_screen("", result)) return true;
@@ -234,6 +273,7 @@ namespace nasdeck
 
 	void Dock::poll()
 	{
+		poll_obs();
 		Command incoming;
 		uint64_t generation;
 		bool connected;
@@ -259,7 +299,9 @@ namespace nasdeck
 		if(incoming.payload)
 		{
 			const auto &payload = *incoming.payload;
-			if(incoming.operation == 1)
+			if(incoming.operation == 8)
+				remote_obs(std::string(payload.begin(), payload.end()), generation);
+			else if(incoming.operation == 1)
 			{
 				ScreenReply result{};
 				if(project_->preview({payload.data(), payload.size(), incoming.payload}, "", result))
@@ -288,6 +330,8 @@ namespace nasdeck
 			}
 		}
 
+		poll_capture(generation, connected);
+
 		const auto now = lv_tick_get();
 		if(pending_level_ && now - last_level_send_ >= 80)
 		{
@@ -297,6 +341,7 @@ namespace nasdeck
 		}
 
 		data_.flush();
+		if(probe_) probe_->poll(connected, generation);
 	}
 
 }

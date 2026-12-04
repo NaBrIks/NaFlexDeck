@@ -76,8 +76,18 @@ dependencies:
       path: .
       type: git
     version: f0136e3730d3283ec571a21d4a49ff6716ca94fc
+  nawfstore:
+    component_hash: e13258e852ba66d2fe4dd0785fca890fed01e80407cd7e54b5f1a6a91098b0d3
+    dependencies:
+    - name: idf
+      version: '>=5.5'
+    source:
+      git: https://github.com/NaBrIks/NaWFstore.git
+      path: .
+      type: git
+    version: 3be125baaaae60da5f29b65079ab7f1a3674b80e
   nawserver:
-    component_hash: 6d0ffa0d8617f78581d1142844934887553eda83e865c97be320ad886e8964f9
+    component_hash: 8cab44893454b7df2b1eeb4f4659fb021fa6d02aad0589e4caf4c64cd663b333
     dependencies:
     - name: idf
       version: '>=5.4,<7.0'
@@ -85,14 +95,15 @@ dependencies:
       git: https://github.com/NaBrIks/NaWServer.git
       path: .
       type: git
-    version: 318732c3aca99d8af36f0b9373d126a9e339ef8e
+    version: 4bca2e54f8a7d3bf4b0c3eae6753d23bdc4cb011
 direct_dependencies:
 - espressif/cbor
 - espressif/esp_lcd_touch
 - espressif/esp_lcd_touch_gt911
 - lvgl/lvgl
 - nacboruiforlvgl
+- nawfstore
 - nawserver
-manifest_hash: 7f3e61999bdf5c16808af3d40c4baa6938564038ee87a3b94619a8ab5729a8f3
+manifest_hash: dfaa57d0bb9175f2457231a14c43ab4210f83a0e9288b76df6aa5173048009d9
 target: esp32s3
 version: 3.0.0

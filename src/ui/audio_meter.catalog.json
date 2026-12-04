@@ -1,0 +1,238 @@
+{
+  "contract": {
+    "title": "Audio level meter",
+    "preview": {
+      "width": 480,
+      "height": 54
+    },
+    "defaults": {
+      "reading": [
+        0,
+        0,
+        -10000,
+        -10000,
+        -10000,
+        -10000,
+        -10000,
+        -10000
+      ],
+      "orientation": 0,
+      "labels": true,
+      "decay": 2353,
+      "numbers_mode": 1,
+      "ticks": [
+        -60,
+        -54,
+        -48,
+        -42,
+        -36,
+        -30,
+        -24,
+        -18,
+        -12,
+        -6,
+        0
+      ],
+      "numbers": [
+        -60,
+        -54,
+        -48,
+        -42,
+        -36,
+        -30,
+        -24,
+        -18,
+        -12,
+        -6,
+        0
+      ],
+      "scale_side": 0,
+      "bitmap_scale": 1,
+      "scale_reserve": 0,
+      "axis_inset": 0,
+      "bars_visible": true
+    },
+    "methods": [
+      {
+        "alias": "reading",
+        "opcode": 256,
+        "parameters": [
+          {
+            "type": "int32_t",
+            "min": 0,
+            "max": 2147483647
+          },
+          {
+            "type": "int32_t",
+            "min": 0,
+            "max": 2
+          },
+          {
+            "type": "int32_t",
+            "min": -10000,
+            "max": 2600
+          },
+          {
+            "type": "int32_t",
+            "min": -10000,
+            "max": 2600
+          },
+          {
+            "type": "int32_t",
+            "min": -10000,
+            "max": 2600
+          },
+          {
+            "type": "int32_t",
+            "min": -10000,
+            "max": 2600
+          },
+          {
+            "type": "int32_t",
+            "min": -10000,
+            "max": 2600
+          },
+          {
+            "type": "int32_t",
+            "min": -10000,
+            "max": 2600
+          }
+        ]
+      },
+      {
+        "alias": "orientation",
+        "opcode": 257,
+        "parameters": [
+          {
+            "type": "int32_t",
+            "values": [
+              0,
+              1
+            ]
+          }
+        ]
+      },
+      {
+        "alias": "labels",
+        "opcode": 258,
+        "parameters": [
+          "bool"
+        ]
+      },
+      {
+        "alias": "decay",
+        "opcode": 259,
+        "parameters": [
+          {
+            "type": "int32_t",
+            "min": 1,
+            "max": 10000
+          }
+        ]
+      },
+      {
+        "alias": "numbers_mode",
+        "opcode": 260,
+        "parameters": [
+          {
+            "type": "int32_t",
+            "values": [
+              0,
+              1,
+              2
+            ]
+          }
+        ]
+      },
+      {
+        "alias": "ticks",
+        "opcode": 261,
+        "parameters": [
+          {
+            "type": "array",
+            "minItems": 0,
+            "maxItems": 32,
+            "items": {
+              "type": "int32_t",
+              "min": -60,
+              "max": 0
+            }
+          }
+        ]
+      },
+      {
+        "alias": "numbers",
+        "opcode": 262,
+        "parameters": [
+          {
+            "type": "array",
+            "minItems": 0,
+            "maxItems": 16,
+            "items": {
+              "type": "int32_t",
+              "min": -60,
+              "max": 0
+            }
+          }
+        ]
+      },
+      {
+        "alias": "scale_side",
+        "opcode": 263,
+        "parameters": [
+          {
+            "type": "int32_t",
+            "values": [
+              0,
+              1,
+              2
+            ]
+          }
+        ]
+      },
+      {
+        "alias": "bitmap_scale",
+        "opcode": 264,
+        "parameters": [
+          {
+            "type": "int32_t",
+            "min": 1,
+            "max": 3
+          }
+        ]
+      },
+      {
+        "alias": "scale_reserve",
+        "opcode": 265,
+        "parameters": [
+          {
+            "type": "int32_t",
+            "min": 0,
+            "max": 96
+          }
+        ]
+      },
+      {
+        "alias": "axis_inset",
+        "opcode": 266,
+        "parameters": [
+          {
+            "type": "int32_t",
+            "min": 0,
+            "max": 64
+          }
+        ]
+      },
+      {
+        "alias": "bars_visible",
+        "opcode": 268,
+        "parameters": [
+          "bool"
+        ]
+      }
+    ]
+  },
+  "abi": "audio-meter-1",
+  "id": 256,
+  "name": "audio:meter"
+}

@@ -3,6 +3,7 @@
 #include "boards/lcd7/board.hpp"
 #include "dock.hpp"
 #include "network.hpp"
+#include "panel_probe.hpp"
 
 #include <NaWServer/backends/esp_idf_tcp.h>
 #include <NaWServer/http_server.h>
@@ -11,12 +12,48 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
+#if __has_include(<NaSDeckPrivate/obs_secret.hpp>)
+#include <NaSDeckPrivate/obs_secret.hpp>
+#endif
+#ifndef NASDECK_OBS_ADDRESS
+#define NASDECK_OBS_ADDRESS ""
+#endif
+#ifndef NASDECK_OBS_PORT
+#define NASDECK_OBS_PORT 4455
+#endif
+#ifndef NASDECK_OBS_PASSWORD
+#define NASDECK_OBS_PASSWORD ""
+#endif
+#ifndef NASDECK_OBS_STOP_CONFIRMATION_MS
+#define NASDECK_OBS_STOP_CONFIRMATION_MS 4000
+#endif
+
 extern const uint8_t project_start[] asm ("_binary_project_cbor_start");
 extern const uint8_t project_end[] asm ("_binary_project_cbor_end");
 
+namespace
+{
+	bool start_server(nasdeck::Dock &dock)
+	{
+		using namespace NaWServer;
+		static tcp::IdfTransport transport;
+		static TcpHttpBackend backend(transport, nasdeck::tcp_options("0.0.0.0", nasdeck::port));
+		static HandlerBase *const handlers[] = {&dock};
+		static HttpServer server(backend, handlers);
+		const auto started = transport.start();
+		const auto result = started.status == tcp::Status::Ok ? server.begin() : HttpError::InvalidState;
+		if(result == HttpError::Ok)
+			return true;
+
+		ESP_LOGE("NaSDeck", "Cannot start WebSocket server: transport=%d native=%d HTTP=%d",
+		    static_cast<int>(started.status), started.native_error, static_cast<int>(result));
+		return false;
+	}
+
+}
+
 extern "C" void app_main()
 {
-	using namespace NaWServer;
 	using namespace nasdeck;
 
 	ESP_ERROR_CHECK(initialize_display());
@@ -24,7 +61,10 @@ extern "C" void app_main()
 		return esp_timer_get_time() / 1000;
 	});
 	const auto credentials = station_credentials();
-	static Dock dock(credentials.token);
+	static ObsController obs({NASDECK_OBS_ADDRESS, NASDECK_OBS_PORT, NASDECK_OBS_PASSWORD,
+	                          NASDECK_OBS_STOP_CONFIRMATION_MS});
+	const bool direct_obs = *NASDECK_OBS_ADDRESS;
+	static Dock dock(credentials.token, direct_obs ? &obs : nullptr);
 	std::string error;
 	if(!dock.begin(project_start, project_end - project_start, error))
 	{
@@ -32,23 +72,36 @@ extern "C" void app_main()
 		return;
 	}
 
-	if(*credentials.token && *credentials.ssid)
+	if(*credentials.token || direct_obs)
 	{
-		ESP_ERROR_CHECK(start_station(credentials.ssid, credentials.password));
-		static tcp::IdfTransport transport;
-		static TcpHttpBackend backend(transport, tcp_options("0.0.0.0", port));
-		static HandlerBase *const handlers[] = {&dock};
-		static HttpServer server(backend, handlers);
-		if(transport.start().status != tcp::Status::Ok || server.begin() != HttpError::Ok)
-			ESP_LOGE("NaSDeck", "Cannot start WebSocket server");
+		const auto result = start_station(credentials.ssid, credentials.password);
+		if(result != ESP_OK)
+			ESP_LOGE("NaSDeck", "Cannot initialize Wi-Fi: %s", esp_err_to_name(result));
 	}
 	else
-		ESP_LOGI("NaSDeck", "Set Wi-Fi credentials and token to enable the WebSocket listener");
+		ESP_LOGI("NaSDeck", "Set a device token to enable WebSocket");
+
+	if(direct_obs && !obs.start()) ESP_LOGE("NaSDeck", "Cannot start OBS worker");
 
 	for(;;)
 	{
+		const auto loop_start = esp_timer_get_time();
+		const auto address = poll_station();
+		const auto network = station_status();
+		dock.network_status(network.online, network.ip, network.rssi);
+		if(!address.empty() && *credentials.token)
+		{
+			static const bool listening = start_server(dock);
+			if(listening)
+				ESP_LOGI("NaSDeck", "ws://%s:%u/ws", address.c_str(), port);
+		}
+
+		const auto network_done = esp_timer_get_time();
 		dock.poll();
+		const auto dock_done = esp_timer_get_time();
 		lv_timer_handler();
+		const auto lvgl_done = esp_timer_get_time();
+		record_ui_loop_timing(network_done - loop_start, dock_done - network_done, lvgl_done - dock_done);
 		vTaskDelay(pdMS_TO_TICKS(5));
 	}
 }
