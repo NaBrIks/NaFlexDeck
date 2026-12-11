@@ -6,7 +6,7 @@
 #include <cmath>
 #include <cstdint>
 
-namespace nasdeck
+namespace naflexdeck
 {
 	struct AudioMeterSettings
 	{

@@ -9,7 +9,7 @@
 #include <esp_heap_caps.h>
 #endif
 
-namespace nasdeck
+namespace naflexdeck
 {
 	namespace
 	{

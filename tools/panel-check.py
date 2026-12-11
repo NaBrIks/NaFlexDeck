@@ -3,7 +3,7 @@
 """Authenticated panel diagnostics and explicit live control test.
 
 Requires websockets==15.0.1 and cbor2==5.6.5. The token is read from
-NASDECK_TOKEN. --exercise changes a free OBS and restores scene/mute/gain.
+NAFLEXDECK_TOKEN. --exercise changes a free OBS and restores scene/mute/gain.
 """
 import argparse
 import asyncio
@@ -20,11 +20,11 @@ from websockets.asyncio.client import connect
 async def main(args):
     output = Path(args.output)
     output.mkdir(parents=True, exist_ok=True)
-    token = os.environ.get("NASDECK_TOKEN", "")
+    token = os.environ.get("NAFLEXDECK_TOKEN", "")
     headers = {"Authorization": "Bearer " + token} if token else {}
     async with connect(f"ws://{args.address}:{args.port}/ws", additional_headers=headers,
                        max_size=32768, open_timeout=5) as socket:
-        assert cbor2.loads(await socket.recv()) == [1, 0, "NaSDeck"]
+        assert cbor2.loads(await socket.recv()) == [1, 0, "NaFlexDeck"]
 
         async def call(command, required=True):
             await socket.send(cbor2.dumps([1, 8, command]))
@@ -165,6 +165,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--address", required=True)
     parser.add_argument("--port", type=int, default=8765)
-    parser.add_argument("--output", default="../local/builds/NaSDeck/panel-check")
+    parser.add_argument("--output", default="../local/builds/NaFlexDeck/panel-check")
     parser.add_argument("--exercise", action="store_true")
     asyncio.run(main(parser.parse_args()))

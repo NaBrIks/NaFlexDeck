@@ -24,7 +24,7 @@ LV_FONT_DECLARE(obs_font_14);
 LV_FONT_DECLARE(obs_digits_32);
 }
 
-namespace nasdeck
+namespace naflexdeck
 {
 	// Exercise the normal binary endpoint and LVGL event path without opening a port.
 	class PanelSession final : public NaWServer::WebSocketSession
@@ -135,7 +135,7 @@ namespace nasdeck
 
 				return result;
 			};
-		const std::filesystem::path output_directory{"../local/builds/NaSDeck/native-proof"};
+		const std::filesystem::path output_directory{"../local/builds/NaFlexDeck/native-proof"};
 		std::error_code output_error;
 		std::filesystem::create_directories(output_directory, output_error);
 		if(!check(!output_error, "native proof output directory is available")) return 1;
@@ -504,7 +504,7 @@ namespace nasdeck
 		reject_obsolete_pages("unconfigured OBS");
 		dock.obs_ = configured_obs;
 
-		if(obs && !std::getenv("NASDECK_UI_READ_ONLY") && !obs->snapshot().streaming &&
+		if(obs && !std::getenv("NAFLEXDECK_UI_READ_ONLY") && !obs->snapshot().streaming &&
 		    obs->snapshot().recording == RecordState::Stopped)
 		{
 			click("record-start");
@@ -2223,7 +2223,7 @@ namespace nasdeck
 							    "empty snapshot clamps scroll and restores the empty-state hint");
 						}
 
-						if(const auto *filename = std::getenv("NASDECK_CHAT_PROOF_ROWS"))
+						if(const auto *filename = std::getenv("NAFLEXDECK_CHAT_PROOF_ROWS"))
 						{
 							std::ifstream input(filename, std::ios::binary);
 							const std::vector<uint8_t> bytes{std::istreambuf_iterator<char>(input),
@@ -2247,7 +2247,7 @@ namespace nasdeck
 							}
 						}
 
-						if(const auto *filename = std::getenv("NASDECK_TEST_PACKAGE"))
+						if(const auto *filename = std::getenv("NAFLEXDECK_TEST_PACKAGE"))
 						{
 							std::ifstream input(filename, std::ios::binary);
 							auto package =
@@ -2309,7 +2309,7 @@ namespace nasdeck
 						tap("console-tab-chats");
 						const lvgl_cbor::DataValue announced(A{1, 15, O{
 																   {"request", 0}, {"ok", true}, {"error", ""},
-																   {"device", "nasdeck-native"},
+																   {"device", "naflexdeck-native"},
 																   {"profile", "desk"}, {"revision", 2},
 																   {"theme", "dark"},
 																   {"generation", epoch + 3},

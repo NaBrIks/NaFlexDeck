@@ -7,7 +7,7 @@
 #include <cstdint>
 #include <string_view>
 
-namespace nasdeck
+namespace naflexdeck
 {
 	inline constexpr size_t chat_view_slots = 12;
 	inline constexpr size_t chat_work_slots = 10;

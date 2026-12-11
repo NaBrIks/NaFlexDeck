@@ -10,10 +10,10 @@
 namespace
 {
 	template<class Condition>
-	bool wait(nasdeck::ObsController &obs, Condition condition, unsigned timeout = 10000)
+	bool wait(naflexdeck::ObsController &obs, Condition condition, unsigned timeout = 10000)
 	{
-		const auto deadline = nasdeck::ObsController::milliseconds() + timeout;
-		while(nasdeck::ObsController::milliseconds() < deadline)
+		const auto deadline = naflexdeck::ObsController::milliseconds() + timeout;
+		while(naflexdeck::ObsController::milliseconds() < deadline)
 		{
 			if(condition(obs.snapshot())) return true;
 
@@ -26,9 +26,9 @@ namespace
 
 // Explicit diagnostic entry point. --obs-test performs a short recording and
 // restores the scene, mute and gain snapshots. Its caller must authorize this.
-int verify_obs(nasdeck::ObsController &obs, bool exercise)
+int verify_obs(naflexdeck::ObsController &obs, bool exercise)
 {
-	using namespace nasdeck;
+	using namespace naflexdeck;
 	if(!wait(obs, [](const auto &s) {
 		return s.ready;
 	}))

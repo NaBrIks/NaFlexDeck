@@ -3,7 +3,7 @@
 #include "dock.hpp"
 #include <cstdio>
 
-namespace nasdeck
+namespace naflexdeck
 {
 	void Dock::network_status(bool online, const std::string &ip, int rssi)
 	{
@@ -22,7 +22,7 @@ namespace nasdeck
 			{
 				network_text_ = text;
 				changed = true;
-				std::printf("NaSDeck network: %s IP=%s\n", connected ? "online" : "offline",
+				std::printf("NaFlexDeck network: %s IP=%s\n", connected ? "online" : "offline",
 				    connected ? ip.c_str() : "--");
 			}
 		}
@@ -38,4 +38,4 @@ namespace nasdeck
 		if(changed) data_.flush();
 	}
 
-} // namespace nasdeck
+} // namespace naflexdeck

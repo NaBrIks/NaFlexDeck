@@ -9,7 +9,7 @@
 #include <nvs.h>
 #endif
 
-namespace nasdeck
+namespace naflexdeck
 {
 	using namespace lvgl_cbor;
 
@@ -193,7 +193,7 @@ namespace nasdeck
 	{
 #ifdef ESP_PLATFORM
 		nvs_handle_t storage;
-		const auto opened = nvs_open("nasdeck", NVS_READONLY, &storage);
+		const auto opened = nvs_open("naflexdeck", NVS_READONLY, &storage);
 		if(opened == ESP_OK)
 		{
 			uint8_t enabled{};
@@ -233,7 +233,7 @@ namespace nasdeck
 
 #ifdef ESP_PLATFORM
 		nvs_handle_t storage;
-		auto result = nvs_open("nasdeck", NVS_READWRITE, &storage);
+		auto result = nvs_open("naflexdeck", NVS_READWRITE, &storage);
 		if(result == ESP_OK)
 		{
 			result = nvs_set_u8(storage, "obs_enabled", enabled);

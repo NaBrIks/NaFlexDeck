@@ -8,7 +8,7 @@
 
 int main()
 {
-	using namespace nasdeck;
+	using namespace naflexdeck;
 	unsigned failures{}, checks{};
 	auto check = [&](bool result, const char *name) {
 			++checks;

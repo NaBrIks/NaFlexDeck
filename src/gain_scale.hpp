@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace nasdeck
+namespace naflexdeck
 {
 
 	struct GainIntent
@@ -79,4 +79,4 @@ namespace nasdeck
 		return gain_intent(position, GainRange{});
 	}
 
-} // namespace nasdeck
+} // namespace naflexdeck

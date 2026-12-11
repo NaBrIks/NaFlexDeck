@@ -5,7 +5,7 @@
 #include "gain_scale.hpp"
 #include "lvgl_cbor/widget_registry.hpp"
 
-namespace nasdeck
+namespace naflexdeck
 {
 	void register_audio_fader(lvgl_cbor::WidgetRegistry &registry);
 	const char *audio_fader_catalog();

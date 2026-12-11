@@ -1,4 +1,4 @@
-# NaSDeck
+# NaFlexDeck
 
 Сенсорный пульт на ESP32-S3, NaCBORUIforLVGL и NaWServer. Самостоятельно управляет записью, сценами и звуком OBS по WebSocket. Для действий на ПК .NET-агент загружает экран, принимает нажатия и обновляет состояние панели. Кнопка может запускать программу, указанную в локальном профиле агента. Демопрофиль выводит названия нажатых кнопок.
 
@@ -8,7 +8,7 @@
 
 Сборка использует ESP-IDF 6.1.0, CMake 3.30.2, Ninja 1.12.1 и Espressif GCC 15.2.0+20251204. Общий каталог пакетов PlatformIO должен содержать `framework-espidf-v6.1` и `tool-ninja-1.12.1`. CMake и компиляторы PlatformIO подбирает по версиям из `platformio.ini`. ESP-IDF Component Manager загружает зафиксированные зависимости из `src/idf_component.yml` и `dependencies.lock`, включая NaWFstore.
 
-Команды выполняются из корня NaSDeck. PlatformIO сохраняет сборку в `../local/builds/NaSDeck/firmware`, а рабочий sdkconfig — в `../local/NaSDeck/sdkconfig.s3-lcd7-idf61`. Постоянные локальные настройки находятся в `../local/NaSDeck`, пересобираемые файлы и результаты проверок — в `../local/builds/NaSDeck`. Встроенный `src/ui/project.cbor` остаётся версионируемым ресурсом интерфейса.
+Команды выполняются из корня NaFlexDeck. PlatformIO сохраняет сборку в `../local/builds/NaFlexDeck/firmware`, а рабочий sdkconfig — в `../local/NaFlexDeck/sdkconfig.s3-lcd7-idf61`. Постоянные локальные настройки находятся в `../local/NaFlexDeck`, пересобираемые файлы и результаты проверок — в `../local/builds/NaFlexDeck`. Встроенный `src/ui/project.cbor` остаётся версионируемым ресурсом интерфейса.
 
 ```powershell
 pio run -e s3-lcd7-idf61
@@ -22,7 +22,7 @@ pio run -e s3-lcd7-idf61
 Remove-Item Env:IDF_COMPONENT_MANAGER
 ```
 
-Для входящего WebSocket задайте уникальный `NASDECK_TOKEN` в `../local/NaSDeck/include/NaSDeckPrivate/wifi_secret.hpp`; при первичной настройке скопируйте туда `src/wifi_secret.example.hpp`. Этот каталог находится вне репозитория. Без токена сервер агента не запускается; прямое подключение к OBS может работать самостоятельно. NaWFstore использует сохранённые в NVS сети из `nawfstore/cfg0,cfg1` (формат NWF1), их приоритеты и штатное переподключение. NaSDeck задаёт свой режим работы Wi‑Fi без таймера. При первом запуске на плате без записей NaWFstore можно задать в том же заголовке начальный SSID и пароль. Лимит добавления составляет пять профилей. Ранее сохранённые списки до восьми профилей читаются полностью.
+Для входящего WebSocket задайте уникальный `NAFLEXDECK_TOKEN` в `../local/NaFlexDeck/include/NaFlexDeckPrivate/wifi_secret.hpp`; при первичной настройке скопируйте туда `src/wifi_secret.example.hpp`. Этот каталог находится вне репозитория. Без токена сервер агента не запускается; прямое подключение к OBS может работать самостоятельно. NaWFstore использует сохранённые в NVS сети из `nawfstore/cfg0,cfg1` (формат NWF1), их приоритеты и штатное переподключение. NaFlexDeck задаёт свой режим работы Wi‑Fi без таймера. При первом запуске на плате без записей NaWFstore можно задать в том же заголовке начальный SSID и пароль. Лимит добавления составляет пять профилей. Ранее сохранённые списки до восьми профилей читаются полностью.
 
 После получения IPv4 панель запускает WebSocket и сообщает адрес вида `ws://192.0.2.20:8765/ws`. Используйте доверенную локальную сеть, поскольку токен передаётся в заголовке Bearer по незашифрованному соединению.
 
@@ -30,29 +30,29 @@ Remove-Item Env:IDF_COMPONENT_MANAGER
 
 ## Запуск на Windows
 
-Сначала загрузите компоненты командой сборки ESP32-S3 выше. Стенд и генератор CBOR используют те же закреплённые компоненты. Для стенда нужны инструменты C++ Visual Studio с Windows SDK, CMake и Ninja. Для агента и редактора нужен .NET 11. Выполняйте команды из корня NaSDeck в Developer PowerShell for Visual Studio.
+Сначала загрузите компоненты командой сборки ESP32-S3 выше. Стенд и генератор CBOR используют те же закреплённые компоненты. Для стенда нужны инструменты C++ Visual Studio с Windows SDK, CMake и Ninja. Для агента и редактора нужен .NET 11. Выполняйте команды из корня NaFlexDeck в Developer PowerShell for Visual Studio.
 
 ```powershell
 npm ci --prefix managed_components/nacboruiforlvgl --ignore-scripts
 node tools/encode-screen.mjs
-New-Item -ItemType Directory -Force ../local/builds/NaSDeck/ui | Out-Null
-node tools/encode-screen.mjs src/ui/demo.json ../local/builds/NaSDeck/ui/demo.cbor profiles/demo.json
-cmake -S native -B ../local/builds/NaSDeck/native -G Ninja -DCMAKE_BUILD_TYPE=Release
-cmake --build ../local/builds/NaSDeck/native
-..\local\builds\NaSDeck\native\nasdeck_panel.exe ../local/builds/NaSDeck/ui/demo.cbor
+New-Item -ItemType Directory -Force ../local/builds/NaFlexDeck/ui | Out-Null
+node tools/encode-screen.mjs src/ui/demo.json ../local/builds/NaFlexDeck/ui/demo.cbor profiles/demo.json
+cmake -S native -B ../local/builds/NaFlexDeck/native -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build ../local/builds/NaFlexDeck/native
+..\local\builds\NaFlexDeck\native\naflexdeck_panel.exe ../local/builds/NaFlexDeck/ui/demo.cbor
 ```
 
-В другом терминале запустите агент. Если стенду задан `NASDECK_TOKEN`, передайте агенту тот же токен. Для устройства вместо loopback используйте его адрес.
+В другом терминале запустите агент. Если стенду задан `NAFLEXDECK_TOKEN`, передайте агенту тот же токен. Для устройства вместо loopback используйте его адрес.
 
 ```powershell
-dotnet run --project agent -c Release --artifacts-path ../local/builds/NaSDeck/dotnet -- ws://127.0.0.1:8765/ws ../local/builds/NaSDeck/ui/demo.cbor profiles/demo.json
+dotnet run --project agent -c Release --artifacts-path ../local/builds/NaFlexDeck/dotnet -- ws://127.0.0.1:8765/ws ../local/builds/NaFlexDeck/ui/demo.cbor profiles/demo.json
 ```
 
-Нажмите любую кнопку. Агент напечатает её название, а панель покажет ответ в фиксированной строке состояния. Чтобы назначить запуск приложения, сохраните свою копию профиля в `../local/NaSDeck/profiles` и добавьте к кнопке `executable` и при необходимости массив `arguments`. После изменений сгенерируйте CBOR из того же профиля и перезапустите агент. Для новой компоновки редактируйте `src/ui/project.json`. Обновление проекта по сети применяется в памяти. Для сборки редактора используйте `dotnet build editor -c Release --artifacts-path ../local/builds/NaSDeck/dotnet`.
+Нажмите любую кнопку. Агент напечатает её название, а панель покажет ответ в фиксированной строке состояния. Чтобы назначить запуск приложения, сохраните свою копию профиля в `../local/NaFlexDeck/profiles` и добавьте к кнопке `executable` и при необходимости массив `arguments`. После изменений сгенерируйте CBOR из того же профиля и перезапустите агент. Для новой компоновки редактируйте `src/ui/project.json`. Обновление проекта по сети применяется в памяти. Для сборки редактора используйте `dotnet build editor -c Release --artifacts-path ../local/builds/NaFlexDeck/dotnet`.
 
 ## Подключение пульта к NaSeqMen
 
-В веб-редакторе NaSeqMen откройте граф с узлом NaSDeck. В свойствах узла задайте **WebSocket-адрес пульта** в формате `ws://<IP платы>:8765/ws` и нажмите **Применить (Deploy)**. Текущий IP плата показывает в верхней строке. Поле задаёт адрес, куда подключается NaSeqMen. В этой прошивке сама плата слушает TCP-порт `8765`. Порт веб-редактора относится к компьютеру, а прямой клиент OBS подключается к порту, указанному в настройках OBS WebSocket (по умолчанию `4455`).
+В веб-редакторе NaSeqMen откройте граф с узлом NaFlexDeck. В свойствах узла задайте **WebSocket-адрес пульта** в формате `ws://<IP платы>:8765/ws` и нажмите **Применить (Deploy)**. Текущий IP плата показывает в верхней строке. Поле задаёт адрес, куда подключается NaSeqMen. В этой прошивке сама плата слушает TCP-порт `8765`. Порт веб-редактора относится к компьютеру, а прямой клиент OBS подключается к порту, указанному в настройках OBS WebSocket (по умолчанию `4455`).
 
 Надпись «Нет связи с NaSeqMen» на экране чатов означает, что у панели нет активной сессии NaSeqMen. Сначала проверьте, что ПК подключён к сети с маршрутом до IP платы. В Windows команда `Test-NetConnection <IP платы> -Port 8765` проверяет доступность слушателя по TCP. Если проверка проходит, а статус остаётся отключённым, проверьте в узле полный URL с путём `/ws`, ожидаемый ID устройства и настройку токена.
 
@@ -64,11 +64,11 @@ dotnet run --project agent -c Release --artifacts-path ../local/builds/NaSDeck/d
 
 ## Управление OBS с панели
 
-Встроенный проект содержит «Пульт», «Звук», «Чаты», «Инфо», «Шрифты» и «Настройки». Начальный «Пульт» объединяет запись, сцены и аудиовходы. Подключение к OBS выполняется напрямую через NaWServer WSClient. Для устройства скопируйте `src/obs_secret.example.hpp` в `../local/NaSDeck/include/NaSDeckPrivate/obs_secret.hpp` и задайте числовой LAN IPv4, порт и при необходимости пароль OBS. Wi-Fi использует общие профили NaWFstore. Токен входящего подключения агента задаётся отдельно.
+Встроенный проект содержит «Пульт», «Звук», «Чаты», «Инфо», «Шрифты» и «Настройки». Начальный «Пульт» объединяет запись, сцены и аудиовходы. Подключение к OBS выполняется напрямую через NaWServer WSClient. Для устройства скопируйте `src/obs_secret.example.hpp` в `../local/NaFlexDeck/include/NaFlexDeckPrivate/obs_secret.hpp` и задайте числовой LAN IPv4, порт и при необходимости пароль OBS. Wi-Fi использует общие профили NaWFstore. Токен входящего подключения агента задаётся отдельно.
 
-Для Windows-стенда задайте `NASDECK_OBS_ADDRESS`, при необходимости `NASDECK_OBS_PORT` (4455 по умолчанию) и `NASDECK_OBS_PASSWORD` в окружении процесса. Запустите `nasdeck_panel.exe src/ui/project.cbor`. Тестовая плата и Windows используют один OBS-контроллер и те же CBOR-экраны. Сборка Windows также связывает `crypt32` для аутентификации OBS.
+Для Windows-стенда задайте `NAFLEXDECK_OBS_ADDRESS`, при необходимости `NAFLEXDECK_OBS_PORT` (4455 по умолчанию) и `NAFLEXDECK_OBS_PASSWORD` в окружении процесса. Запустите `naflexdeck_panel.exe src/ui/project.cbor`. Тестовая плата и Windows используют один OBS-контроллер и те же CBOR-экраны. Сборка Windows также связывает `crypt32` для аутентификации OBS.
 
-Студийное табло «Пульта» показывает ON AIR при подтверждённом эфире, REC при записи и приглушённые READY/PAUSED/OFF либо переходный WAIT. При потере связи табло становится OFF, команды прошлого соединения удаляются. Соседний таймер с постоянной подписью REC показывает длительность записи, включая случай ON AIR. Четыре отдельные player-кнопки выполняют Record/Pause/Resume/Stop; у табло действий нет. Stop требует второго нажатия в течение четырёх секунд. Интервал задаётся `NASDECK_OBS_STOP_CONFIRMATION_MS`, 0 отключает подтверждение. Путь готового файла находится в «Инфо».
+Студийное табло «Пульта» показывает ON AIR при подтверждённом эфире, REC при записи и приглушённые READY/PAUSED/OFF либо переходный WAIT. При потере связи табло становится OFF, команды прошлого соединения удаляются. Соседний таймер с постоянной подписью REC показывает длительность записи, включая случай ON AIR. Четыре отдельные player-кнопки выполняют Record/Pause/Resume/Stop; у табло действий нет. Stop требует второго нажатия в течение четырёх секунд. Интервал задаётся `NAFLEXDECK_OBS_STOP_CONFIRMATION_MS`, 0 отключает подтверждение. Путь готового файла находится в «Инфо».
 
 Клавиши объединены в кассетную капсулу 272×56 px со скруглёнными концами и разделителями: Record шириной 80 px, остальные — по 64 px. Record целиком красная, символ ярче, disabled-состояние приглушено. Первое нажатие Stop подсвечивает саму клавишу оранжевым без внешней рамки, сохраняя закруглённый край. Панель и её палитра заданы стандартными JSON-стилями; поведение команд и подтверждения Stop сохранено.
 
@@ -84,17 +84,17 @@ dotnet run --project agent -c Release --artifacts-path ../local/builds/NaSDeck/d
 
 ## Раскладка OBS через .NET-агент
 
-В OBS Studio откройте Tools → WebSocket Server Settings и включите сервер. Профиль использует obs-websocket 5.7.6 / RPC 1. Задайте пароль в переменной окружения `NASDECK_OBS_PASSWORD` в терминале агента.
+В OBS Studio откройте Tools → WebSocket Server Settings и включите сервер. Профиль использует obs-websocket 5.7.6 / RPC 1. Задайте пароль в переменной окружения `NAFLEXDECK_OBS_PASSWORD` в терминале агента.
 
 ```powershell
-New-Item -ItemType Directory -Force ../local/NaSDeck/profiles | Out-Null
-New-Item -ItemType Directory -Force ../local/builds/NaSDeck/ui | Out-Null
-Copy-Item profiles/obs.json ../local/NaSDeck/profiles/obs.json
-node tools/encode-screen.mjs src/ui/obs-agent.json ../local/builds/NaSDeck/ui/obs.cbor ../local/NaSDeck/profiles/obs.json
-dotnet run --project agent -c Release --artifacts-path ../local/builds/NaSDeck/dotnet -- ws://127.0.0.1:8765/ws ../local/builds/NaSDeck/ui/obs.cbor ../local/NaSDeck/profiles/obs.json
+New-Item -ItemType Directory -Force ../local/NaFlexDeck/profiles | Out-Null
+New-Item -ItemType Directory -Force ../local/builds/NaFlexDeck/ui | Out-Null
+Copy-Item profiles/obs.json ../local/NaFlexDeck/profiles/obs.json
+node tools/encode-screen.mjs src/ui/obs-agent.json ../local/builds/NaFlexDeck/ui/obs.cbor ../local/NaFlexDeck/profiles/obs.json
+dotnet run --project agent -c Release --artifacts-path ../local/builds/NaFlexDeck/dotnet -- ws://127.0.0.1:8765/ws ../local/builds/NaFlexDeck/ui/obs.cbor ../local/NaFlexDeck/profiles/obs.json
 ```
 
-Копирование профиля выполняется при первичной настройке. Перед генерацией CBOR укажите в `../local/NaSDeck/profiles/obs.json` точные имена сцен в полях `scene`. Для глобальных источников Mic/Aux и Desktop Audio можно оставить `microphone` и `desktopAudio` пустыми. Для источника, добавленного вручную в сцену, задайте его имя из микшера OBS. Если меняете видимые названия кнопок `label`, пересоберите CBOR той же командой.
+Копирование профиля выполняется при первичной настройке. Перед генерацией CBOR укажите в `../local/NaFlexDeck/profiles/obs.json` точные имена сцен в полях `scene`. Для глобальных источников Mic/Aux и Desktop Audio можно оставить `microphone` и `desktopAudio` пустыми. Для источника, добавленного вручную в сцену, задайте его имя из микшера OBS. Если меняете видимые названия кнопок `label`, пересоберите CBOR той же командой.
 
 Ползунок задаёт линейное усиление входа микрофона в OBS. 100% соответствует коэффициенту 1.0 (0 dB). Изменения передаются по мере движения. При подключении и по кнопке Sync уровень считывается из OBS. Если OBS вернёт ошибку записи уровня, Sync повторно считывает значение и включает регулятор при успешном ответе. Перемещение фейдера в OBS обновляет значение панели по нажатию Sync.
 

@@ -17,22 +17,22 @@
 #include <cstdio>
 #include <limits>
 
-#if __has_include(<NaSDeckPrivate/wifi_secret.hpp>)
-#include <NaSDeckPrivate/wifi_secret.hpp>
+#if __has_include(<NaFlexDeckPrivate/wifi_secret.hpp>)
+#include <NaFlexDeckPrivate/wifi_secret.hpp>
 #endif
-#ifndef NASDECK_WIFI_SSID
-#define NASDECK_WIFI_SSID ""
+#ifndef NAFLEXDECK_WIFI_SSID
+#define NAFLEXDECK_WIFI_SSID ""
 #endif
-#ifndef NASDECK_WIFI_PASSWORD
-#define NASDECK_WIFI_PASSWORD ""
+#ifndef NAFLEXDECK_WIFI_PASSWORD
+#define NAFLEXDECK_WIFI_PASSWORD ""
 #endif
-#ifndef NASDECK_TOKEN
-#define NASDECK_TOKEN ""
+#ifndef NAFLEXDECK_TOKEN
+#define NAFLEXDECK_TOKEN ""
 #endif
 
 StationCredentials station_credentials()
 {
-	return {NASDECK_WIFI_SSID, NASDECK_WIFI_PASSWORD, NASDECK_TOKEN};
+	return {NAFLEXDECK_WIFI_SSID, NAFLEXDECK_WIFI_PASSWORD, NAFLEXDECK_TOKEN};
 }
 
 namespace
@@ -114,7 +114,7 @@ namespace
 #else
 		constexpr BaseType_t core = 1;
 #endif
-		return xTaskCreatePinnedToCore(run_network, "nasdeck_network", 4096, nullptr, 2, &network_task, core) == pdPASS;
+		return xTaskCreatePinnedToCore(run_network, "naflexdeck_network", 4096, nullptr, 2, &network_task, core) == pdPASS;
 	}
 
 }
@@ -130,7 +130,7 @@ esp_err_t start_station(const char *ssid, const char *password)
 	std::string error;
 	if(!driver.initialize(error))
 	{
-		ESP_LOGE("NaSDeck", "Wi-Fi driver: %s", error.c_str());
+		ESP_LOGE("NaFlexDeck", "Wi-Fi driver: %s", error.c_str());
 		return ESP_FAIL;
 	}
 
@@ -145,14 +145,14 @@ esp_err_t start_station(const char *ssid, const char *password)
 
 	if(!manager.initialize(first_use, error))
 	{
-		ESP_LOGE("NaSDeck", "Wi-Fi profiles: %s", error.c_str());
+		ESP_LOGE("NaFlexDeck", "Wi-Fi profiles: %s", error.c_str());
 		return ESP_FAIL;
 	}
 
 	if(!start_network_worker())
 	{
 		clear_link();
-		ESP_LOGE("NaSDeck", "Cannot start network worker");
+		ESP_LOGE("NaFlexDeck", "Cannot start network worker");
 		return ESP_ERR_NO_MEM;
 	}
 

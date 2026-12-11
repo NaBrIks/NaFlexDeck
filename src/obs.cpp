@@ -28,7 +28,7 @@
 #include <thread>
 #endif
 
-namespace nasdeck
+namespace naflexdeck
 {
 	using namespace NaWServer;
 	namespace
@@ -561,7 +561,7 @@ namespace nasdeck
 				if(parsed != json::Error::None)
 				{
 #ifdef ESP_PLATFORM
-					ESP_LOGW("NaSDeckOBS", "JSON error=%u bytes=%u workspace_valid=%u alignment=%u",
+					ESP_LOGW("NaFlexDeckOBS", "JSON error=%u bytes=%u workspace_valid=%u alignment=%u",
 					    static_cast<unsigned>(parsed), static_cast<unsigned>(bytes.size()),
 					    static_cast<unsigned>(json::validWorkspace(json_memory_.data(), json_memory_.size())),
 					    static_cast<unsigned>(reinterpret_cast<uintptr_t>(json_memory_.data()) %
@@ -905,7 +905,7 @@ namespace nasdeck
 		const auto result = xTaskCreate([](void *self) {
 			static_cast<ObsController *>(self)->run();
 			vTaskDelete(nullptr);
-		}, "nasdeck_obs", 16384, this, 4, nullptr);
+		}, "naflexdeck_obs", 16384, this, 4, nullptr);
 		if(result != pdPASS) { running_ = false; return false; }
 
 #else
@@ -941,12 +941,12 @@ namespace nasdeck
 				std::lock_guard<std::mutex> lock(mutex_);
 #ifdef ESP_PLATFORM
 				if(current.ready && !state_.ready)
-					ESP_LOGI("NaSDeckOBS", "Snapshot ready: scenes=%u inputs=%u internal_free=%u",
+					ESP_LOGI("NaFlexDeckOBS", "Snapshot ready: scenes=%u inputs=%u internal_free=%u",
 					    static_cast<unsigned>(current.scenes.size()), static_cast<unsigned>(current.inputs.size()),
 					    static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT)));
 
 				if(!current.ready && current.error != state_.error)
-					ESP_LOGW("NaSDeckOBS", "%s", current.error.c_str());
+					ESP_LOGW("NaFlexDeckOBS", "%s", current.error.c_str());
 
 #endif
 				++current.revision;

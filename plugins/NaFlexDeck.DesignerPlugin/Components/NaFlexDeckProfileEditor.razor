@@ -1,5 +1,5 @@
 @using System.Text
-@using NaSDeck.Configuration
+@using NaFlexDeck.Configuration
 
 <div class="catalog-toolbar" style="gap:8px;flex-wrap:wrap">
     <button type="button" class="button secondary" @onclick="LoadSample">Загрузить шаблон</button>
@@ -8,7 +8,7 @@
 </div>
 
 <div style="padding:8px;display:flex;flex-direction:column;gap:8px" class="catalog-scroll">
-    <textarea @bind="RawJson" rows="6" placeholder="Вставьте JSON профиля NaSDeck…"
+    <textarea @bind="RawJson" rows="6" placeholder="Вставьте JSON профиля NaFlexDeck…"
               style="width:100%;font-family:monospace;font-size:12px;padding:6px"></textarea>
 
     @if (Parsed is not null)

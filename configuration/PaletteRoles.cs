@@ -6,7 +6,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
-namespace NaSDeck.Configuration;
+namespace NaFlexDeck.Configuration;
 
 public sealed record SchemeContrastResult(
     string Scheme,
@@ -28,20 +28,20 @@ public sealed record PaletteContrastReport(
 
 /// <summary>
 /// Semantic palette role resolver, deterministic CBOR token encoder (<c>0x01xxxx</c>),
-/// and effective RGB565 WCAG 2.1 contrast checker across all four NaSDeck themes.
+/// and effective RGB565 WCAG 2.1 contrast checker across all four NaFlexDeck themes.
 /// </summary>
-public sealed class NaSDeckPalette
+public sealed class NaFlexDeckPalette
 {
     public IReadOnlyList<string> Schemes { get; }
     public IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> Roles { get; }
 
-    public NaSDeckPalette(IReadOnlyList<string> schemes, IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> roles)
+    public NaFlexDeckPalette(IReadOnlyList<string> schemes, IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> roles)
     {
         Schemes = schemes;
         Roles = roles;
     }
 
-    public static NaSDeckPalette Parse(string json)
+    public static NaFlexDeckPalette Parse(string json)
     {
         using var doc = JsonDocument.Parse(json);
         var root = doc.RootElement;
@@ -57,7 +57,7 @@ public sealed class NaSDeckPalette
             }
             roles[prop.Name] = map;
         }
-        return new NaSDeckPalette(schemes, roles);
+        return new NaFlexDeckPalette(schemes, roles);
     }
 
     /// <summary>Matches <c>tools/encode-screen.mjs</c>: <c>0x010000 | uint16_be(sha256(role)[0..2])</c>.</summary>

@@ -6,7 +6,7 @@
 #include "lvgl_cbor/widget_registry.hpp"
 #include <array>
 
-namespace nasdeck
+namespace naflexdeck
 {
 	// Local native-widget extension. It has no audio-device or network owner.
 	void register_audio_meter(lvgl_cbor::WidgetRegistry &registry);

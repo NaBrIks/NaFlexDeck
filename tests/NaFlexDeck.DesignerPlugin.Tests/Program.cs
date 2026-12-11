@@ -2,8 +2,8 @@
 // Copyright (c) 2026 Oleg Kozhevnikov
 using System.Text.Json;
 using NaCBORUI.Designer.Core;
-using NaSDeck.Configuration;
-using NaSDeck.DesignerPlugin;
+using NaFlexDeck.Configuration;
+using NaFlexDeck.DesignerPlugin;
 using SPLA.Domain.Models;
 using SPLA.Mcp.Client;
 
@@ -14,9 +14,9 @@ static void Check(bool condition, string message)
 }
 
 // 1. Verify palette.json role tokens and RGB565 contrast evaluation across all 4 schemes.
-var palette = NaSDeckPalette.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "palette.json")));
-Check(palette.Schemes.SequenceEqual(["dark", "light", "cream", "emerald"]), "Palette defines all 4 NaSDeck themes");
-var tokens = palette.Roles.Keys.Select(NaSDeckPalette.ComputeRoleToken).ToArray();
+var palette = NaFlexDeckPalette.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "palette.json")));
+Check(palette.Schemes.SequenceEqual(["dark", "light", "cream", "emerald"]), "Palette defines all 4 NaFlexDeck themes");
+var tokens = palette.Roles.Keys.Select(NaFlexDeckPalette.ComputeRoleToken).ToArray();
 Check(tokens.Distinct().Count() == tokens.Length && tokens.All(t => (t & 0xFF0000u) == 0x010000u),
     "Every semantic $role maps to a unique 0x01xxxx CBOR token");
 var contrast = palette.EvaluateContrastAcrossSchemes("$text", "$control", "$pressed", minContrast: 4.5);
@@ -24,34 +24,34 @@ Check(contrast.AllPassed && contrast.Schemes.Count == 4,
     "Default $text on $control and $pressed passes >= 4.5:1 RGB565 contrast in all 4 themes");
 
 // 2. Verify dynamic plugin discovery from a plugin directory via AssemblyLoadContext.
-var pluginDir = Path.GetDirectoryName(typeof(NaSDeckDesignerPlugin).Assembly.Location)!;
+var pluginDir = Path.GetDirectoryName(typeof(NaFlexDeckDesignerPlugin).Assembly.Location)!;
 var registry = DesignerPluginLoader.CreateDefaultRegistry(log: Console.WriteLine, additionalPluginDirectories: [pluginDir]);
-Check(registry.Plugins.Any(p => p.Id == "nasdeck"), "DesignerPluginLoader discovers NaSDeck.DesignerPlugin dynamically");
-Check(registry.GetAllControlPresets().Count == 5, "NaSDeck plugin registers 5 resolution-independent control presets");
-Check(registry.GetAllWorkspaceTabs().Count == 2, "NaSDeck plugin registers Palette and Profile Razor tabs");
+Check(registry.Plugins.Any(p => p.Id == "naflexdeck"), "DesignerPluginLoader discovers NaFlexDeck.DesignerPlugin dynamically");
+Check(registry.GetAllControlPresets().Count == 5, "NaFlexDeck plugin registers 5 resolution-independent control presets");
+Check(registry.GetAllWorkspaceTabs().Count == 2, "NaFlexDeck plugin registers Palette and Profile Razor tabs");
 
-// 3. Verify DesignerSession + DesignerExternalMcpServer serve NaSDeck tools over live HTTP loopback MCP.
+// 3. Verify DesignerSession + DesignerExternalMcpServer serve NaFlexDeck tools over live HTTP loopback MCP.
 var session = new DesignerSession(
     new DesignerOptions { ConnectionMode = DesignerConnectionMode.DirectApi, DeviceOrigin = "http://127.0.0.1:5301" },
     pluginRegistry: registry);
 await using (session)
 {
-    Check(session.Messages.Any(m => m.Role == ChatRole.System && (m.Content?.Contains("NaSDeck Universal Touch Deck Guidelines") ?? false)),
-        "NaSDeck LLM prompt addendum is attached to DesignerSession");
+    Check(session.Messages.Any(m => m.Role == ChatRole.System && (m.Content?.Contains("NaFlexDeck Universal Touch Deck Guidelines") ?? false)),
+        "NaFlexDeck LLM prompt addendum is attached to DesignerSession");
 
     await using var mcpServer = DesignerExternalMcpServer.Start(session, 0, () => true);
     var spec = new McpServerSpec("designer", McpTransportKind.Http) { Url = $"http://127.0.0.1:{mcpServer.Port}/mcp" };
     await using var client = new McpServerSession(spec);
     await client.ConnectAsync(CancellationToken.None);
 
-    Check(client.Tools.Any(t => t.Name == "nasdeck_check_rgb565_contrast"), "MCP exposes nasdeck_check_rgb565_contrast");
-    Check(client.Tools.Any(t => t.Name == "nasdeck_get_palette_roles"), "MCP exposes nasdeck_get_palette_roles");
-    Check(client.Tools.Any(t => t.Name == "nasdeck_get_custom_widgets"), "MCP exposes nasdeck_get_custom_widgets");
-    Check(client.Tools.Any(t => t.Name == "nasdeck_validate_profile"), "MCP exposes nasdeck_validate_profile");
+    Check(client.Tools.Any(t => t.Name == "naflexdeck_check_rgb565_contrast"), "MCP exposes naflexdeck_check_rgb565_contrast");
+    Check(client.Tools.Any(t => t.Name == "naflexdeck_get_palette_roles"), "MCP exposes naflexdeck_get_palette_roles");
+    Check(client.Tools.Any(t => t.Name == "naflexdeck_get_custom_widgets"), "MCP exposes naflexdeck_get_custom_widgets");
+    Check(client.Tools.Any(t => t.Name == "naflexdeck_validate_profile"), "MCP exposes naflexdeck_validate_profile");
 
-    var contrastTool = new McpProxyTool(client, client.Tools.First(t => t.Name == "nasdeck_check_rgb565_contrast"), "designer", true);
+    var contrastTool = new McpProxyTool(client, client.Tools.First(t => t.Name == "naflexdeck_check_rgb565_contrast"), "designer", true);
     var reply = await contrastTool.ExecuteAsync("""{"foreground":"$text","background":"$control","pressedBackground":"$pressed"}""", CancellationToken.None);
-    Check(!reply.IsError, "nasdeck_check_rgb565_contrast succeeds over HTTP MCP");
+    Check(!reply.IsError, "naflexdeck_check_rgb565_contrast succeeds over HTTP MCP");
     using var doc = JsonDocument.Parse(reply.TextContent);
     Check(doc.RootElement.GetProperty("AllPassed").GetBoolean(), "HTTP MCP contrast check reports AllPassed=true");
 }

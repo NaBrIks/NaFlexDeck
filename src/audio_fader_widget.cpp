@@ -9,7 +9,7 @@
 #include <new>
 #include <tuple>
 
-namespace nasdeck
+namespace naflexdeck
 {
 	namespace
 	{

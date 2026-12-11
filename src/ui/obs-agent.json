@@ -1,8 +1,8 @@
 {
   "format": "lvgl-project-1",
   "manifest": {
-    "id": "nasdeck-obs",
-    "name": "NaSDeck OBS",
+    "id": "naflexdeck-obs",
+    "name": "NaFlexDeck OBS",
     "entry": "obs"
   },
   "styles": {
@@ -84,7 +84,7 @@
             "id": "status",
             "type": "label",
             "props": {
-              "text": "NaSDeck | Offline",
+              "text": "NaFlexDeck | Offline",
               "long_mode": 1
             },
             "style": {

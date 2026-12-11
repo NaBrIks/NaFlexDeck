@@ -18,7 +18,7 @@
 
 extern "C" { LV_FONT_DECLARE(obs_font_14); LV_FONT_DECLARE(obs_font_20); LV_FONT_DECLARE(obs_digits_32); }
 
-namespace nasdeck
+namespace naflexdeck
 {
 	using namespace lvgl_cbor;
 	using namespace NaWServer;
@@ -166,7 +166,7 @@ namespace nasdeck
 			WebSocketEndpoint::handleRequest(request, response);
 			if(auto *client = exchange->client())
 			{
-				const auto hello = reply(0, "NaSDeck");
+				const auto hello = reply(0, "NaFlexDeck");
 				(void)client->send_binary(hello.data(), hello.size());
 			}
 
@@ -205,7 +205,7 @@ namespace nasdeck
 			return false;
 
 		level(-1);
-		status("NaSDeck | Offline", true);
+		status("NaFlexDeck | Offline", true);
 		if(!begin_obs(error) || !begin_ui_state(error) || !begin_panel(error) || !begin_theme(error) ||
 		    !begin_settings(error)) return false;
 
@@ -324,7 +324,7 @@ namespace nasdeck
 			active_generation_ = 0;
 			pending_level_.reset();
 			level(-1);
-			status("NaSDeck | Offline", true);
+			status("NaFlexDeck | Offline", true);
 		}
 
 		poll_panel(generation, connected);
@@ -345,7 +345,7 @@ namespace nasdeck
 					active_generation_ = generation;
 					pending_level_.reset();
 					level(-1);
-					status("NaSDeck | Connected", false);
+					status("NaFlexDeck | Connected", false);
 					(void)send(generation, DataValue::Array{1, 3, true});
 				}
 				else

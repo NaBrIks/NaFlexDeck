@@ -4,7 +4,7 @@
 
 #include "dock.hpp"
 
-namespace nasdeck
+namespace naflexdeck
 {
 	class PanelSettings final : public NaWServer::HandlerBase
 	{

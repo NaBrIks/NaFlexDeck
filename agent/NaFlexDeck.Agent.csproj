@@ -6,7 +6,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../configuration/NaSDeck.Configuration.csproj" />
+    <ProjectReference Include="../configuration/NaFlexDeck.Configuration.csproj" />
     <PackageReference Include="System.Formats.Cbor" Version="10.0.15" />
   </ItemGroup>
 </Project>

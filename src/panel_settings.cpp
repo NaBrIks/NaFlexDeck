@@ -6,7 +6,7 @@
 #include <NaWServer/response.h>
 #include <charconv>
 
-namespace nasdeck
+namespace naflexdeck
 {
 	using namespace NaWServer;
 	using namespace lvgl_cbor;

@@ -1,46 +1,46 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Oleg Kozhevnikov
 using NaCBORUI.Designer.Abstractions;
-using NaSDeck.Configuration;
+using NaFlexDeck.Configuration;
 using SPLA.Domain.Interfaces;
 
-namespace NaSDeck.DesignerPlugin;
+namespace NaFlexDeck.DesignerPlugin;
 
 /// <summary>
-/// NaSDeck product plugin for NaCBORUIDesigner: resolution-agnostic authoring guidelines,
+/// NaFlexDeck product plugin for NaCBORUIDesigner: resolution-agnostic authoring guidelines,
 /// semantic RGB565 palette contrast tools, adaptive Flex/Grid control presets, and Razor tabs.
 /// </summary>
-public sealed class NaSDeckDesignerPlugin : IDesignerPlugin
+public sealed class NaFlexDeckDesignerPlugin : IDesignerPlugin
 {
     internal static string ReadEmbeddedAsset(string logicalName)
     {
-        var assembly = typeof(NaSDeckDesignerPlugin).Assembly;
+        var assembly = typeof(NaFlexDeckDesignerPlugin).Assembly;
         using var stream = assembly.GetManifestResourceStream(logicalName)
-            ?? throw new InvalidOperationException($"Missing embedded NaSDeck asset: {logicalName}.");
+            ?? throw new InvalidOperationException($"Missing embedded NaFlexDeck asset: {logicalName}.");
         using var reader = new StreamReader(stream);
         return reader.ReadToEnd();
     }
 
-    internal static NaSDeckPalette LoadDefaultPalette() =>
-        NaSDeckPalette.Parse(ReadEmbeddedAsset("NaSDeck.DesignerPlugin.Assets.palette.json"));
+    internal static NaFlexDeckPalette LoadDefaultPalette() =>
+        NaFlexDeckPalette.Parse(ReadEmbeddedAsset("NaFlexDeck.DesignerPlugin.Assets.palette.json"));
 
-    public string Id => "nasdeck";
-    public string DisplayName => "NaSDeck Touch Deck";
+    public string Id => "naflexdeck";
+    public string DisplayName => "NaFlexDeck Touch Deck";
     public string Version => "0.1.0";
 
     public string GetSystemPromptAddendum() => """
-        ## NaSDeck Universal Touch Deck Guidelines
+        ## NaFlexDeck Universal Touch Deck Guidelines
 
-        - **Resolution-agnostic layout:** NaSDeck is a universal touch-deck firmware, not tied to a single display size. Always build screens with adaptive LVGL Flex/Grid layouts (`flex_grow`, percentage widths/heights, `LV_SIZE_CONTENT`), never hardcoded pixel coordinates for one display.
+        - **Resolution-agnostic layout:** NaFlexDeck is a universal touch-deck firmware, not tied to a single display size. Always build screens with adaptive LVGL Flex/Grid layouts (`flex_grow`, percentage widths/heights, `LV_SIZE_CONTENT`), never hardcoded pixel coordinates for one display.
         - **Semantic palette roles (`$role`):** For all color properties (`bg_color`, `border_color`, `text_color`, `recolor`, `line_color`), use semantic `$role` references from `palette.json` (e.g. `$canvas`, `$surface`, `$control`, `$pressed`, `$text`, `$textBright`, `$textDim`, `$focus`, `$chatRow`, `$chatReady`, `$chatWorking`, `$chatAttention`), NOT raw `#RRGGBB` hex literals.
-        - **RGB565 contrast & state redundancy:** Verify text and icon contrast across all 4 themes (`dark`, `light`, `cream`, `emerald`) in both normal and pressed states using `nasdeck_check_rgb565_contrast`. Pair critical states (active/recording/attention/offline) with an icon, border, or text label, not color alone.
-        - **Custom widgets & channels:** Inspect `audio:fader` (0..1000 normalized gain) and `audio:meter` via `nasdeck_get_custom_widgets`. Standard NaSDeck bindings/actions include `dock.press`, `dock.offline`, `dock.status`, `ui.screen`, `obs.*`, and `NaSeqMen` channels within the 128 KiB CBOR project budget.
+        - **RGB565 contrast & state redundancy:** Verify text and icon contrast across all 4 themes (`dark`, `light`, `cream`, `emerald`) in both normal and pressed states using `naflexdeck_check_rgb565_contrast`. Pair critical states (active/recording/attention/offline) with an icon, border, or text label, not color alone.
+        - **Custom widgets & channels:** Inspect `audio:fader` (0..1000 normalized gain) and `audio:meter` via `naflexdeck_get_custom_widgets`. Standard NaFlexDeck bindings/actions include `dock.press`, `dock.offline`, `dock.status`, `ui.screen`, `obs.*`, and `NaSeqMen` channels within the 128 KiB CBOR project budget.
         """;
 
     public IReadOnlyList<DesignerControlPreset> GetControlPresets() =>
     [
         new(
-            "nasdeck.dock-action-button",
+            "naflexdeck.dock-action-button",
             "Кнопка пульта (Flex)",
             "Управление",
             "Адаптивная кнопка с действием dock.press, семантическими ролями $control/$pressed и подписью.",
@@ -54,7 +54,7 @@ public sealed class NaSDeckDesignerPlugin : IDesignerPlugin
             }
             """),
         new(
-            "nasdeck.obs-transport-capsule",
+            "naflexdeck.obs-transport-capsule",
             "Капсула транспорта OBS",
             "OBS Studio",
             "Сгруппированная панель Record / Pause / Stop / Studio Mode в единой капсуле с ролями палитры.",
@@ -70,7 +70,7 @@ public sealed class NaSDeckDesignerPlugin : IDesignerPlugin
             }
             """),
         new(
-            "nasdeck.audio-channel-strip",
+            "naflexdeck.audio-channel-strip",
             "Аудиоканал (Fader + Meter)",
             "Звук",
             "Вертикальный адаптивный стрип с кастомными виджетами audio:fader и audio:meter.",
@@ -87,7 +87,7 @@ public sealed class NaSDeckDesignerPlugin : IDesignerPlugin
             }
             """),
         new(
-            "nasdeck.notifications-scroll-list",
+            "naflexdeck.notifications-scroll-list",
             "Список чатов / уведомлений",
             "NaSeqMen",
             "Прокручиваемый контейнер для уведомлений с контрастными статусами $chatRow/$chatReady/$chatAttention.",
@@ -99,7 +99,7 @@ public sealed class NaSDeckDesignerPlugin : IDesignerPlugin
             }
             """),
         new(
-            "nasdeck.deck-bottom-nav",
+            "naflexdeck.deck-bottom-nav",
             "Нижняя панель вкладок",
             "Навигация",
             "Адаптивная полоса переключения экранов через стандартную привязку ui.screen.",
@@ -114,9 +114,9 @@ public sealed class NaSDeckDesignerPlugin : IDesignerPlugin
 
     public IReadOnlyList<DesignerWorkspaceTabDescriptor> GetWorkspaceTabs() =>
     [
-        new("nasdeck-palette", "Палитра NaSDeck", typeof(Components.NaSDeckPaletteInspector), 10),
-        new("nasdeck-profiles", "Профили NaSDeck", typeof(Components.NaSDeckProfileEditor), 20)
+        new("naflexdeck-palette", "Палитра NaFlexDeck", typeof(Components.NaFlexDeckPaletteInspector), 10),
+        new("naflexdeck-profiles", "Профили NaFlexDeck", typeof(Components.NaFlexDeckProfileEditor), 20)
     ];
 
-    public IToolHost CreatePluginToolHost() => new NaSDeckPluginToolHost(LoadDefaultPalette());
+    public IToolHost CreatePluginToolHost() => new NaFlexDeckPluginToolHost(LoadDefaultPalette());
 }

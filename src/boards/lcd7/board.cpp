@@ -222,7 +222,7 @@ esp_err_t initialize_display()
 	    display_core);
 #if APP_LCD7_TOUCH
 	const auto touch_result = initialize_touch(display);
-	if(touch_result != ESP_OK) ESP_LOGW("NaSDeck", "GT911 unavailable: %s", esp_err_to_name(touch_result));
+	if(touch_result != ESP_OK) ESP_LOGW("NaFlexDeck", "GT911 unavailable: %s", esp_err_to_name(touch_result));
 
 #endif
 	return expander(0x38, 0x1e);

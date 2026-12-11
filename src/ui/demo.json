@@ -1,8 +1,8 @@
 {
   "format": "lvgl-project-1",
   "manifest": {
-    "id": "nasdeck",
-    "name": "NaSDeck",
+    "id": "naflexdeck",
+    "name": "NaFlexDeck",
     "entry": "dock"
   },
   "styles": {
@@ -86,7 +86,7 @@
             "id": "status",
             "type": "label",
             "props": {
-              "text": "NaSDeck | Offline",
+              "text": "NaFlexDeck | Offline",
               "long_mode": 4
             },
             "style": {

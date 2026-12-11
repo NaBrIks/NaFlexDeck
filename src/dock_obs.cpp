@@ -6,7 +6,7 @@
 #include <cmath>
 #include <cstdio>
 
-namespace nasdeck
+namespace naflexdeck
 {
 	using namespace lvgl_cbor;
 	namespace

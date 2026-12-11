@@ -58,7 +58,7 @@
             {
                 <tr @key="pair.Key">
                     <td><code>$@pair.Key</code></td>
-                    <td><code>0x@(NaSDeckPalette.ComputeRoleToken(pair.Key).ToString("x6"))</code></td>
+                    <td><code>0x@(NaFlexDeckPalette.ComputeRoleToken(pair.Key).ToString("x6"))</code></td>
                     @foreach (var scheme in Palette.Schemes)
                     {
                         var hex = pair.Value.GetValueOrDefault(scheme, "#000000");
@@ -76,7 +76,7 @@
 </div>
 
 @code {
-    private readonly NaSDeckPalette Palette = NaSDeckDesignerPlugin.LoadDefaultPalette();
+    private readonly NaFlexDeckPalette Palette = NaFlexDeckDesignerPlugin.LoadDefaultPalette();
     private string RoleFilter { get; set; } = string.Empty;
     private string FgRole { get; set; } = "$text";
     private string BgRole { get; set; } = "$control";

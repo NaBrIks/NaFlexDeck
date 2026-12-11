@@ -10,7 +10,7 @@
 
 extern "C" { LV_FONT_DECLARE(obs_font_20); }
 
-namespace nasdeck
+namespace naflexdeck
 {
 	namespace
 	{
@@ -240,8 +240,8 @@ namespace nasdeck
 					if(value == 3)
 					{
 #if LV_USE_TINY_TTF
-						data->runtime_font = lv_tiny_ttf_create_data_ex(nasdeck_roboto_mono_ttf,
-						        nasdeck_roboto_mono_ttf_size, data->size, LV_FONT_KERNING_NONE, ttf_cache_entries);
+						data->runtime_font = lv_tiny_ttf_create_data_ex(naflexdeck_roboto_mono_ttf,
+						        naflexdeck_roboto_mono_ttf_size, data->size, LV_FONT_KERNING_NONE, ttf_cache_entries);
 						if(!data->runtime_font) return false;
 
 #else

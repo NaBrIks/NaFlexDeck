@@ -12,7 +12,7 @@
 #include <nvs_flash.h>
 #endif
 
-namespace nasdeck
+namespace naflexdeck
 {
 	using namespace lvgl_cbor;
 	namespace
@@ -62,14 +62,14 @@ namespace nasdeck
 			if(esp_read_mac(mac, ESP_MAC_WIFI_STA) != ESP_OK) return fail(error, "Station identity unavailable");
 
 			char id[24];
-			std::snprintf(id, sizeof(id), "nasdeck-%02x%02x%02x%02x%02x%02x",
+			std::snprintf(id, sizeof(id), "naflexdeck-%02x%02x%02x%02x%02x%02x",
 			    mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
 			device = id;
 			auto result = nvs_flash_init();
 			if(result != ESP_OK) return fail(error, esp_err_to_name(result));
 
 			nvs_handle_t storage;
-			result = nvs_open("nasdeck", NVS_READONLY, &storage);
+			result = nvs_open("naflexdeck", NVS_READONLY, &storage);
 			if(result == ESP_ERR_NVS_NOT_FOUND) return true;
 
 			if(result != ESP_OK) return fail(error, esp_err_to_name(result));
@@ -85,7 +85,7 @@ namespace nasdeck
 
 			profile = saved ? "desk" : "studio";
 #else
-			device = "nasdeck-native";
+			device = "naflexdeck-native";
 			(void)profile;
 			(void)error;
 #endif
@@ -96,7 +96,7 @@ namespace nasdeck
 		{
 #ifdef ESP_PLATFORM
 			nvs_handle_t storage;
-			auto result = nvs_open("nasdeck", NVS_READWRITE, &storage);
+			auto result = nvs_open("naflexdeck", NVS_READWRITE, &storage);
 			if(result != ESP_OK) return fail(error, esp_err_to_name(result));
 
 			const uint8_t requested = profile == "desk" ? 1 : 0;

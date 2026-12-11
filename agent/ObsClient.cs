@@ -5,7 +5,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
-using NaSDeck.Configuration;
+using NaFlexDeck.Configuration;
 
 internal sealed class ObsClient(ObsSettings settings, string? password) : IDisposable
 {
@@ -69,7 +69,7 @@ internal sealed class ObsClient(ObsSettings settings, string? password) : IDispo
             if (string.IsNullOrEmpty(password))
             {
                 Disconnect();
-                throw new ObsException("Set NASDECK_OBS_PASSWORD");
+                throw new ObsException("Set NAFLEXDECK_OBS_PASSWORD");
             }
 
             authentication = Hash(Hash(password + auth.GetProperty("salt").GetString())

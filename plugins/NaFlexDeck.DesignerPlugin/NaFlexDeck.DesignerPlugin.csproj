@@ -5,11 +5,11 @@
     <Nullable>enable</Nullable>
     <EnableDynamicLoading>true</EnableDynamicLoading>
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
-    <RootNamespace>NaSDeck.DesignerPlugin</RootNamespace>
+    <RootNamespace>NaFlexDeck.DesignerPlugin</RootNamespace>
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\configuration\NaSDeck.Configuration.csproj" />
+    <ProjectReference Include="..\..\configuration\NaFlexDeck.Configuration.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -20,8 +20,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="..\..\src\ui\palette.json" LogicalName="NaSDeck.DesignerPlugin.Assets.palette.json" />
-    <EmbeddedResource Include="..\..\src\ui\audio_fader.catalog.json" LogicalName="NaSDeck.DesignerPlugin.Assets.audio_fader.catalog.json" />
-    <EmbeddedResource Include="..\..\src\ui\audio_meter.catalog.json" LogicalName="NaSDeck.DesignerPlugin.Assets.audio_meter.catalog.json" />
+    <EmbeddedResource Include="..\..\src\ui\palette.json" LogicalName="NaFlexDeck.DesignerPlugin.Assets.palette.json" />
+    <EmbeddedResource Include="..\..\src\ui\audio_fader.catalog.json" LogicalName="NaFlexDeck.DesignerPlugin.Assets.audio_fader.catalog.json" />
+    <EmbeddedResource Include="..\..\src\ui\audio_meter.catalog.json" LogicalName="NaFlexDeck.DesignerPlugin.Assets.audio_meter.catalog.json" />
   </ItemGroup>
 </Project>

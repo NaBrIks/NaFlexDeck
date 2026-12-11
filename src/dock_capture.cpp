@@ -7,7 +7,7 @@
 #include <array>
 #include <charconv>
 
-namespace nasdeck
+namespace naflexdeck
 {
 	using namespace lvgl_cbor;
 

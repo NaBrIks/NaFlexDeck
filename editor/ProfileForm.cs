@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Oleg Kozhevnikov
 using System.Text.Json;
-using NaSDeck.Configuration;
+using NaFlexDeck.Configuration;
 
-namespace NaSDeck.Editor;
+namespace NaFlexDeck.Editor;
 
 internal sealed class ProfileForm : Form
 {
@@ -33,7 +33,7 @@ internal sealed class ProfileForm : Form
 
     public ProfileForm(string? initialPath)
     {
-        Text = "NaSDeck · Редактор профилей";
+        Text = "NaFlexDeck · Редактор профилей";
         Font = SystemFonts.MessageBoxFont ?? Control.DefaultFont;
         AutoScaleMode = AutoScaleMode.Font;
         ClientSize = new Size(750, 350);
@@ -86,7 +86,7 @@ internal sealed class ProfileForm : Form
             if (picker.ShowDialog(this) == DialogResult.OK) Open(picker.FileName);
         };
         obs.Click += (_, _) => EditObs();
-        info.Click += (_, _) => MessageBox.Show(this, issue ?? file?.Path ?? "Откройте профиль NaSDeck в формате JSON.", "Профиль");
+        info.Click += (_, _) => MessageBox.Show(this, issue ?? file?.Path ?? "Откройте профиль NaFlexDeck в формате JSON.", "Профиль");
         grid.ColumnHeaderMouseClick += (_, evt) =>
         {
             if (evt.ColumnIndex < 1) return;

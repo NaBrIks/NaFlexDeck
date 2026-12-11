@@ -8,14 +8,14 @@
 #include <iterator>
 
 #if !LV_USE_COLOR_FILTER
-#error NaSDeck requires LV_USE_COLOR_FILTER for its panel palette
+#error NaFlexDeck requires LV_USE_COLOR_FILTER for its panel palette
 #endif
 
 #ifdef ESP_PLATFORM
 #include <nvs.h>
 #endif
 
-namespace nasdeck
+namespace naflexdeck
 {
 	namespace
 	{
@@ -77,7 +77,7 @@ namespace nasdeck
 	{
 #ifdef ESP_PLATFORM
 		nvs_handle_t handle;
-		auto result = nvs_open("nasdeck", NVS_READONLY, &handle);
+		auto result = nvs_open("naflexdeck", NVS_READONLY, &handle);
 		if(result == ESP_ERR_NVS_NOT_FOUND) return true;
 
 		if(storage_error(result, error)) return false;
@@ -118,7 +118,7 @@ namespace nasdeck
 
 #ifdef ESP_PLATFORM
 		nvs_handle_t handle;
-		auto result = nvs_open("nasdeck", NVS_READWRITE, &handle);
+		auto result = nvs_open("naflexdeck", NVS_READWRITE, &handle);
 		if(storage_error(result, error)) return false;
 
 		result = nvs_set_str(handle, "theme", found->data());

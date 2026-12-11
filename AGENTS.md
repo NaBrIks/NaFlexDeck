@@ -1,4 +1,4 @@
-# NaSDeck
+# NaFlexDeck
 
 - Read README.md and docs/architecture.md. Before working on UI, read and apply docs/ui-principles.md in full. Before modifying C/C++, read agents/code_style.md and use Uncrustify 0.83.0_f with the checked-in profile.
 - Use NaCBORUIforLVGL and NaWServer as independent dependencies. Product controls, styles, events and bindings belong in src/ui/project.json and compile with tools/encode-screen.mjs.

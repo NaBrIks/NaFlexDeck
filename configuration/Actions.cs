@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Oleg Kozhevnikov
-namespace NaSDeck.Configuration;
+namespace NaFlexDeck.Configuration;
 
 public enum ActionArguments
 {

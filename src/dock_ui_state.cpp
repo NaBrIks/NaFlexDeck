@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Oleg Kozhevnikov
 #include "dock.hpp"
 
-namespace nasdeck
+namespace naflexdeck
 {
 	using namespace lvgl_cbor;
 

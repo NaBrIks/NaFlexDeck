@@ -13,20 +13,20 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
-#if __has_include(<NaSDeckPrivate/obs_secret.hpp>)
-#include <NaSDeckPrivate/obs_secret.hpp>
+#if __has_include(<NaFlexDeckPrivate/obs_secret.hpp>)
+#include <NaFlexDeckPrivate/obs_secret.hpp>
 #endif
-#ifndef NASDECK_OBS_ADDRESS
-#define NASDECK_OBS_ADDRESS ""
+#ifndef NAFLEXDECK_OBS_ADDRESS
+#define NAFLEXDECK_OBS_ADDRESS ""
 #endif
-#ifndef NASDECK_OBS_PORT
-#define NASDECK_OBS_PORT 4455
+#ifndef NAFLEXDECK_OBS_PORT
+#define NAFLEXDECK_OBS_PORT 4455
 #endif
-#ifndef NASDECK_OBS_PASSWORD
-#define NASDECK_OBS_PASSWORD ""
+#ifndef NAFLEXDECK_OBS_PASSWORD
+#define NAFLEXDECK_OBS_PASSWORD ""
 #endif
-#ifndef NASDECK_OBS_STOP_CONFIRMATION_MS
-#define NASDECK_OBS_STOP_CONFIRMATION_MS 4000
+#ifndef NAFLEXDECK_OBS_STOP_CONFIRMATION_MS
+#define NAFLEXDECK_OBS_STOP_CONFIRMATION_MS 4000
 #endif
 
 extern const uint8_t project_start[] asm ("_binary_project_cbor_start");
@@ -34,19 +34,19 @@ extern const uint8_t project_end[] asm ("_binary_project_cbor_end");
 
 namespace
 {
-	bool start_server(nasdeck::Dock &dock, nasdeck::PanelSettings &settings)
+	bool start_server(naflexdeck::Dock &dock, naflexdeck::PanelSettings &settings)
 	{
 		using namespace NaWServer;
 		static tcp::IdfTransport transport;
-		static TcpHttpBackend backend(transport, nasdeck::tcp_options("0.0.0.0", nasdeck::port));
+		static TcpHttpBackend backend(transport, naflexdeck::tcp_options("0.0.0.0", naflexdeck::port));
 		static HandlerBase *const handlers[] = {&dock, &settings};
-		static HttpServer server(backend, handlers, nasdeck::panel_http_limits());
+		static HttpServer server(backend, handlers, naflexdeck::panel_http_limits());
 		const auto started = transport.start();
 		const auto result = started.status == tcp::Status::Ok ? server.begin() : HttpError::InvalidState;
 		if(result == HttpError::Ok)
 			return true;
 
-		ESP_LOGE("NaSDeck", "Cannot start WebSocket server: transport=%d native=%d HTTP=%d",
+		ESP_LOGE("NaFlexDeck", "Cannot start WebSocket server: transport=%d native=%d HTTP=%d",
 		    static_cast<int>(started.status), started.native_error, static_cast<int>(result));
 		return false;
 	}
@@ -55,22 +55,22 @@ namespace
 
 extern "C" void app_main()
 {
-	using namespace nasdeck;
+	using namespace naflexdeck;
 
 	ESP_ERROR_CHECK(initialize_display());
 	lv_tick_set_cb([]() -> uint32_t {
 		return esp_timer_get_time() / 1000;
 	});
 	const auto credentials = station_credentials();
-	static ObsController obs({NASDECK_OBS_ADDRESS, NASDECK_OBS_PORT, NASDECK_OBS_PASSWORD,
-	                          NASDECK_OBS_STOP_CONFIRMATION_MS});
-	const bool direct_obs = *NASDECK_OBS_ADDRESS;
+	static ObsController obs({NAFLEXDECK_OBS_ADDRESS, NAFLEXDECK_OBS_PORT, NAFLEXDECK_OBS_PASSWORD,
+	                          NAFLEXDECK_OBS_STOP_CONFIRMATION_MS});
+	const bool direct_obs = *NAFLEXDECK_OBS_ADDRESS;
 	static Dock dock(credentials.token, direct_obs ? &obs : nullptr);
 	static PanelSettings settings(dock);
 	std::string error;
 	if(!dock.begin(project_start, project_end - project_start, error))
 	{
-		ESP_LOGE("NaSDeck", "Project: %s", error.c_str());
+		ESP_LOGE("NaFlexDeck", "Project: %s", error.c_str());
 		return;
 	}
 
@@ -78,12 +78,12 @@ extern "C" void app_main()
 	{
 		const auto result = start_station(credentials.ssid, credentials.password);
 		if(result != ESP_OK)
-			ESP_LOGE("NaSDeck", "Cannot initialize Wi-Fi: %s", esp_err_to_name(result));
+			ESP_LOGE("NaFlexDeck", "Cannot initialize Wi-Fi: %s", esp_err_to_name(result));
 	}
 	else
-		ESP_LOGI("NaSDeck", "Set a device token to enable WebSocket");
+		ESP_LOGI("NaFlexDeck", "Set a device token to enable WebSocket");
 
-	if(direct_obs && !obs.start()) ESP_LOGE("NaSDeck", "Cannot start OBS worker");
+	if(direct_obs && !obs.start()) ESP_LOGE("NaFlexDeck", "Cannot start OBS worker");
 
 	for(;;)
 	{
@@ -95,7 +95,7 @@ extern "C" void app_main()
 		{
 			static const bool listening = start_server(dock, settings);
 			if(listening)
-				ESP_LOGI("NaSDeck", "ws://%s:%u/ws", address.c_str(), port);
+				ESP_LOGI("NaFlexDeck", "ws://%s:%u/ws", address.c_str(), port);
 		}
 
 		const auto network_done = esp_timer_get_time();

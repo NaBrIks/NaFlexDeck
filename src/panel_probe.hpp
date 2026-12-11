@@ -8,7 +8,7 @@
 #include <memory>
 #include <string>
 
-namespace nasdeck
+namespace naflexdeck
 {
 	class ObsController;
 

@@ -10,7 +10,7 @@
 #include <string>
 #include <vector>
 
-namespace nasdeck
+namespace naflexdeck
 {
 	enum class ObsPage { Console, Audio, Details, Fonts };
 	inline bool audio_page(ObsPage page)

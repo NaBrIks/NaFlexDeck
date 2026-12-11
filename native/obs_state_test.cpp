@@ -9,7 +9,7 @@
 
 int main(int argc, char **argv)
 {
-	using namespace nasdeck;
+	using namespace naflexdeck;
 	const bool invalid_contract = argc == 3 && std::string(argv[2]) == "--invalid-contract";
 	if(argc != 2 && !invalid_contract) return 1;
 

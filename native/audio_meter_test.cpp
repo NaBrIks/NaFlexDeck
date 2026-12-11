@@ -7,7 +7,7 @@
 
 int main()
 {
-	using namespace nasdeck;
+	using namespace naflexdeck;
 	unsigned failures{};
 	auto check = [&](bool result, const char *name) {
 			std::printf("%s %s\n", result ? "PASS" : "FAIL", name);

@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Oleg Kozhevnikov
 #pragma once
 
-namespace nasdeck
+namespace naflexdeck
 {
 	inline constexpr char management_page[] = R"HTML(<!doctype html>
 <html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">

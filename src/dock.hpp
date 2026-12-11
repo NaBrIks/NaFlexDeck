@@ -15,7 +15,7 @@
 #include "panel_palette.hpp"
 #include "chat_snapshot.hpp"
 
-namespace nasdeck
+namespace naflexdeck
 {
 	class PanelProbe;
 	inline constexpr size_t max_project_bytes = 128 * 1024;

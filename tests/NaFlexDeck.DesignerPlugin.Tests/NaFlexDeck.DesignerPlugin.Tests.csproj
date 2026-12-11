@@ -6,7 +6,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\plugins\NaSDeck.DesignerPlugin\NaSDeck.DesignerPlugin.csproj" />
+    <ProjectReference Include="..\..\plugins\NaFlexDeck.DesignerPlugin\NaFlexDeck.DesignerPlugin.csproj" />
     <PackageReference Include="NaCBORUI.Designer.Core" Version="0.2.0" />
     <PackageReference Include="SPLA.Mcp.Client" Version="0.2.9" />
     <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="11.0.0" />

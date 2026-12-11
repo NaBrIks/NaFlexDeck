@@ -13,28 +13,28 @@
 #include <thread>
 #include <windows.h>
 
-int verify_obs(nasdeck::ObsController &obs, bool exercise);
-namespace nasdeck { int verify_ui(Dock &dock, ObsController *obs); }
+int verify_obs(naflexdeck::ObsController &obs, bool exercise);
+namespace naflexdeck { int verify_ui(Dock &dock, ObsController *obs); }
 
 int main(int argc, char **argv)
 {
-	using namespace nasdeck;
+	using namespace naflexdeck;
 	using namespace NaWServer;
 
 	const bool ui_check = argc == 3 && std::string(argv[1]) == "--ui-check";
 	const bool server_check = argc == 3 && std::string(argv[1]) == "--server-check";
 	if(argc != 2 && !ui_check && !server_check)
 	{
-		std::cerr << "Usage: nasdeck_panel.exe project.cbor\n";
+		std::cerr << "Usage: naflexdeck_panel.exe project.cbor\n";
 		return 1;
 	}
 
 	ObsSettings obs_settings;
-	if(const auto *address = std::getenv("NASDECK_OBS_ADDRESS")) obs_settings.address = address;
+	if(const auto *address = std::getenv("NAFLEXDECK_OBS_ADDRESS")) obs_settings.address = address;
 
-	if(const auto *password = std::getenv("NASDECK_OBS_PASSWORD")) obs_settings.password = password;
+	if(const auto *password = std::getenv("NAFLEXDECK_OBS_PASSWORD")) obs_settings.password = password;
 
-	if(const auto *text = std::getenv("NASDECK_OBS_PORT"))
+	if(const auto *text = std::getenv("NAFLEXDECK_OBS_PORT"))
 	{
 		char *end{};
 		const auto value = std::strtoul(text, &end, 10);
@@ -43,7 +43,7 @@ int main(int argc, char **argv)
 		obs_settings.port = static_cast<uint16_t>(value);
 	}
 
-	if(const auto *text = std::getenv("NASDECK_OBS_STOP_CONFIRMATION_MS"))
+	if(const auto *text = std::getenv("NAFLEXDECK_OBS_STOP_CONFIRMATION_MS"))
 	{
 		char *end{};
 		const auto value = std::strtoul(text, &end, 10);
@@ -67,13 +67,13 @@ int main(int argc, char **argv)
 	if(!file.read(reinterpret_cast<char *>(base.data()), base.size())) return 1;
 
 	lv_init();
-	auto *display = lv_windows_create_display(L"NaSDeck", 800, 480, 100, false, false);
+	auto *display = lv_windows_create_display(L"NaFlexDeck", 800, 480, 100, false, false);
 	if(!display) return 1;
 
 	const auto window = lv_windows_get_display_window_handle(display);
 	lv_windows_acquire_pointer_indev(display);
 
-	const char *token = std::getenv("NASDECK_TOKEN");
+	const char *token = std::getenv("NAFLEXDECK_TOKEN");
 	Dock dock(token ? token : "", direct_obs ? &obs : nullptr);
 	std::string error;
 	if(!dock.begin(base.data(), base.size(), error))

@@ -2,9 +2,9 @@
 // Copyright (c) 2026 Oleg Kozhevnikov
 using System.Security.Cryptography;
 using System.Text;
-using NaSDeck.Configuration;
+using NaFlexDeck.Configuration;
 
-namespace NaSDeck.Editor;
+namespace NaFlexDeck.Editor;
 
 internal sealed class ProfileFile(string path)
 {
@@ -24,7 +24,7 @@ internal sealed class ProfileFile(string path)
     {
         var encoded = value.Serialize();
         var name = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Path.ToUpperInvariant())));
-        using var mutex = new Mutex(false, "Local\\NaSDeck.Editor." + name);
+        using var mutex = new Mutex(false, "Local\\NaFlexDeck.Editor." + name);
         try
         {
             if (!mutex.WaitOne(0))

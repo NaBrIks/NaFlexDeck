@@ -4,7 +4,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace NaSDeck.Configuration;
+namespace NaFlexDeck.Configuration;
 
 public sealed record Key(string Label, string? Executable = null, string[]? Arguments = null,
     string? ObsAction = null, string? Scene = null)

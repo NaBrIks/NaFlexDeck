@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Oleg Kozhevnikov
-using NaSDeck.Configuration;
+using NaFlexDeck.Configuration;
 
-namespace NaSDeck.Editor;
+namespace NaFlexDeck.Editor;
 
 internal sealed class EditDialog : Form
 {

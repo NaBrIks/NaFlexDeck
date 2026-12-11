@@ -5,7 +5,7 @@
 #include <cstdint>
 #include <string_view>
 
-namespace nasdeck::palette_tokens
+namespace naflexdeck::palette_tokens
 {
 inline constexpr uint32_t canvas = 0x01a457;
 inline constexpr uint32_t surface = 0x01763c;
@@ -69,7 +69,7 @@ inline constexpr uint32_t chatReadyRow = 0x01c9b4;
 inline constexpr uint32_t chatAttentionRow = 0x01f06d;
 }
 
-namespace nasdeck::palette_detail
+namespace naflexdeck::palette_detail
 {
 inline constexpr std::string_view scheme_names[] = {"dark", "light", "cream", "emerald"};
 inline constexpr std::array<uint32_t, 5> role_colors[] = {

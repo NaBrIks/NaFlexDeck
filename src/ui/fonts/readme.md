@@ -4,7 +4,7 @@ Roboto Mono Regular обеспечивает кириллицу в именах 
 
 Исходник загружен 2026-11-22 из [репозитория Google Fonts RobotoMono](https://github.com/googlefonts/RobotoMono/tree/main/fonts/ttf). Уведомления автора и условия распространения находятся в OFL.txt.
 
-Для воспроизведения трёх C-файлов выполните из корня NaSDeck следующую команду.
+Для воспроизведения трёх C-файлов выполните из корня NaFlexDeck следующую команду.
 
 ```powershell
 ./tools/build-obs-font.ps1

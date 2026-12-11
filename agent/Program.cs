@@ -4,18 +4,18 @@ using System.Diagnostics;
 using System.Formats.Cbor;
 using System.Net.WebSockets;
 using System.Text;
-using NaSDeck.Configuration;
+using NaFlexDeck.Configuration;
 
 if (args.Length != 3 || !Uri.TryCreate(args[0], UriKind.Absolute, out var address)
     || address.Scheme is not ("ws" or "wss") || address.AbsolutePath != "/ws")
 {
-    Console.Error.WriteLine("Usage: NaSDeck.Agent ws://host:8765/ws profile.cbor profile.json");
+    Console.Error.WriteLine("Usage: NaFlexDeck.Agent ws://host:8765/ws profile.cbor profile.json");
     return 2;
 }
 
 using var stop = new CancellationTokenSource();
 Console.CancelKeyPress += (_, evt) => { evt.Cancel = true; stop.Cancel(); };
-var token = Environment.GetEnvironmentVariable("NASDECK_TOKEN");
+var token = Environment.GetEnvironmentVariable("NAFLEXDECK_TOKEN");
 
 try
 {
@@ -66,8 +66,8 @@ static async Task RunSession(Uri address, string? token, byte[] project, Profile
         {
             await socket.ConnectAsync(address, setup.Token);
             var hello = await Receive(socket, setup.Token);
-            if (hello is null || hello.Operation != 0 || hello.Text != "NaSDeck")
-                throw new WebSocketException("NaSDeck session rejected");
+            if (hello is null || hello.Operation != 0 || hello.Text != "NaFlexDeck")
+                throw new WebSocketException("NaFlexDeck session rejected");
             await Send(socket, 1, writer => writer.WriteByteString(project), setup.Token);
             var result = await Receive(socket, setup.Token);
             if (result is null)
@@ -77,17 +77,17 @@ static async Task RunSession(Uri address, string? token, byte[] project, Profile
         }
         catch (OperationCanceledException) when (!stop.IsCancellationRequested)
         {
-            throw new TimeoutException("NaSDeck connection or profile upload timed out");
+            throw new TimeoutException("NaFlexDeck connection or profile upload timed out");
         }
     }
 
     Console.WriteLine($"Connected to {address}");
     using var obs = profile.Obs is { } settings
-        ? new ObsClient(settings, Environment.GetEnvironmentVariable("NASDECK_OBS_PASSWORD"))
+        ? new ObsClient(settings, Environment.GetEnvironmentVariable("NAFLEXDECK_OBS_PASSWORD"))
         : null;
     var levelAvailable = false;
     if (obs is null)
-        await SendStatus(socket, "NaSDeck | Connected", stop);
+        await SendStatus(socket, "NaFlexDeck | Connected", stop);
     else
         levelAvailable = await SyncObs(socket, obs, stop);
 
@@ -203,28 +203,28 @@ static async Task<Message?> Receive(ClientWebSocket socket, CancellationToken st
         var frame = await socket.ReceiveAsync(buffer.AsMemory(size), stop);
         if (frame.MessageType == WebSocketMessageType.Close) return null;
         if (frame.MessageType != WebSocketMessageType.Binary)
-            throw new InvalidDataException("Expected a binary NaSDeck packet");
+            throw new InvalidDataException("Expected a binary NaFlexDeck packet");
         size += frame.Count;
         if (!frame.EndOfMessage) continue;
 
         var reader = new CborReader(buffer.AsMemory(0, size));
         if (reader.ReadStartArray() != 3 || reader.ReadInt32() != 1)
-            throw new InvalidDataException("Unsupported NaSDeck packet");
+            throw new InvalidDataException("Unsupported NaFlexDeck packet");
         var operation = reader.ReadInt32();
         var result = operation switch
         {
             0 or 4 or 5 => new Message(operation, reader.ReadTextString()),
             3 => new Message(operation, Accepted: reader.ReadBoolean()),
             6 => new Message(operation, Level: reader.ReadInt32()),
-            _ => throw new InvalidDataException("Unknown NaSDeck packet")
+            _ => throw new InvalidDataException("Unknown NaFlexDeck packet")
         };
         reader.ReadEndArray();
         if (reader.BytesRemaining != 0)
-            throw new InvalidDataException("Extra bytes in NaSDeck packet");
+            throw new InvalidDataException("Extra bytes in NaFlexDeck packet");
         return result;
     }
 
-    throw new InvalidDataException("NaSDeck response exceeds 512 bytes");
+    throw new InvalidDataException("NaFlexDeck response exceeds 512 bytes");
 }
 
 internal sealed record Message(int Operation, string? Text = null, bool Accepted = false, int Level = -1);

@@ -9,11 +9,11 @@
 extern "C"
 {
 // Immutable font bytes are supplied by the application's resource unit.
-extern const uint8_t nasdeck_roboto_mono_ttf[];
-extern const size_t nasdeck_roboto_mono_ttf_size;
+extern const uint8_t naflexdeck_roboto_mono_ttf[];
+extern const size_t naflexdeck_roboto_mono_ttf_size;
 }
 
-namespace nasdeck
+namespace naflexdeck
 {
 	void register_font_sample(lvgl_cbor::WidgetRegistry &registry);
 	const char *font_sample_catalog();

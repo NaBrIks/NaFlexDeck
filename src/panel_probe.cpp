@@ -21,7 +21,7 @@
 #include <freertos/task.h>
 #endif
 
-namespace nasdeck
+namespace naflexdeck
 {
 	using namespace lvgl_cbor;
 	namespace

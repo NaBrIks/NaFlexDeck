@@ -2,7 +2,7 @@
 # Copyright (c) 2026 Oleg Kozhevnikov
 """Run the native OBS state test against a deterministic loopback OBS peer.
 
-Requires websockets==15.0.1. Pass nasdeck_obs_state_test.exe as the argument.
+Requires websockets==15.0.1. Pass naflexdeck_obs_state_test.exe as the argument.
 """
 import asyncio
 import base64

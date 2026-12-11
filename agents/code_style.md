@@ -39,7 +39,7 @@ This profile and these owner-edited examples are shared with NaWServer,
 NaBTools and NaCBORUIforLVGL. Do not use a competing clang-format profile.
 The application also excludes the archived `Example` tree and generated
 `src/ui/fonts` from formatting. Logs and trial outputs belong outside the repository
-in `../local/builds/NaSDeck`.
+in `../local/builds/NaFlexDeck`.
 
 Read this file before writing or formatting source code. Examples and notes
 define the formatting style for the indicated language and scope. The initial
