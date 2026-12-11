@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Oleg Kozhevnikov
 #include "dock.hpp"
+#include "panel_settings.hpp"
 
 #include <NaWServer/backends/windows_tcp.h>
 #include <NaWServer/http_server.h>
@@ -85,8 +86,9 @@ int main(int argc, char **argv)
 
 	tcp::WindowsTransport transport;
 	TcpHttpBackend backend(transport, tcp_options("127.0.0.1", port));
-	HandlerBase *const handlers[] = {&dock};
-	HttpServer server(backend, handlers);
+	PanelSettings settings(dock);
+	HandlerBase *const handlers[] = {&dock, &settings};
+	HttpServer server(backend, handlers, panel_http_limits());
 	if(transport.start().status != tcp::Status::Ok || server.begin() != HttpError::Ok)
 	{
 		std::cerr << "Cannot listen on port " << port << '\n';
@@ -104,6 +106,7 @@ int main(int argc, char **argv)
 	while(IsWindow(window))
 	{
 		dock.poll();
+		settings.poll();
 		lv_timer_handler();
 		std::this_thread::sleep_for(std::chrono::milliseconds(5));
 	}

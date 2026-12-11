@@ -1,0 +1,370 @@
+{
+  "schemes": [
+    "dark",
+    "light",
+    "cream",
+    "emerald"
+  ],
+  "roles": {
+    "canvas": {
+      "dark": "#131e29",
+      "light": "#f5f7fa",
+      "cream": "#fdfbf7",
+      "emerald": "#0f1714"
+    },
+    "surface": {
+      "dark": "#192735",
+      "light": "#eff2f6",
+      "cream": "#f5f2eb",
+      "emerald": "#16221d"
+    },
+    "chatRow": {
+      "dark": "#1b2a38",
+      "light": "#eaf0f6",
+      "cream": "#f0ebdf",
+      "emerald": "#192920"
+    },
+    "control": {
+      "dark": "#203142",
+      "light": "#e4ebf3",
+      "cream": "#eae2d3",
+      "emerald": "#21362c"
+    },
+    "controlLayer": {
+      "dark": "#20303e",
+      "light": "#e6ebf2",
+      "cream": "#ece4d6",
+      "emerald": "#1a2c23"
+    },
+    "toolbar": {
+      "dark": "#263747",
+      "light": "#e0e8f3",
+      "cream": "#e5dcc9",
+      "emerald": "#253b30"
+    },
+    "selection": {
+      "dark": "#346182",
+      "light": "#bed7ef",
+      "cream": "#f2dcb5",
+      "emerald": "#245640"
+    },
+    "selectionStrong": {
+      "dark": "#396482",
+      "light": "#c8dff6",
+      "cream": "#f3d7a9",
+      "emerald": "#286146"
+    },
+    "pressed": {
+      "dark": "#30485c",
+      "light": "#d4e4f4",
+      "cream": "#e9d9bd",
+      "emerald": "#2b4a3b"
+    },
+    "divider": {
+      "dark": "#304353",
+      "light": "#a7b7c6",
+      "cream": "#b5a18a",
+      "emerald": "#3d5e4d"
+    },
+    "border": {
+      "dark": "#405367",
+      "light": "#9caebe",
+      "cream": "#ac987d",
+      "emerald": "#3f5e4e"
+    },
+    "borderMuted": {
+      "dark": "#536371",
+      "light": "#9ca7b3",
+      "cream": "#ac9e88",
+      "emerald": "#4b6356"
+    },
+    "borderHigh": {
+      "dark": "#9db1bf",
+      "light": "#526579",
+      "cream": "#6a5844",
+      "emerald": "#88a899"
+    },
+    "focus": {
+      "dark": "#a6cce9",
+      "light": "#235a91",
+      "cream": "#87520e",
+      "emerald": "#53c98e"
+    },
+    "text": {
+      "dark": "#edf2f8",
+      "light": "#233248",
+      "cream": "#4a3b2c",
+      "emerald": "#e6f6ee"
+    },
+    "textBright": {
+      "dark": "#e5edf5",
+      "light": "#19263a",
+      "cream": "#3e3023",
+      "emerald": "#e6f6ee"
+    },
+    "textDim": {
+      "dark": "#aeb8c6",
+      "light": "#536175",
+      "cream": "#695845",
+      "emerald": "#a6cbb8"
+    },
+    "textHint": {
+      "dark": "#93a8b9",
+      "light": "#4b6176",
+      "cream": "#6c5946",
+      "emerald": "#a5c1af"
+    },
+    "count": {
+      "dark": "#a5bcc7",
+      "light": "#4b6171",
+      "cream": "#695845",
+      "emerald": "#a6cbb8"
+    },
+    "muted": {
+      "dark": "#77838f",
+      "light": "#5f6d7a",
+      "cream": "#736452",
+      "emerald": "#8ca798"
+    },
+    "disabled": {
+      "dark": "#607080",
+      "light": "#596c7e",
+      "cream": "#6f624f",
+      "emerald": "#7d9b89"
+    },
+    "statusWhite": {
+      "dark": "#ffffff",
+      "light": "#ffffff",
+      "cream": "#ffffff",
+      "emerald": "#ffffff"
+    },
+    "online": {
+      "dark": "#216846",
+      "light": "#276344",
+      "cream": "#276344",
+      "emerald": "#216344"
+    },
+    "offline": {
+      "dark": "#a4343c",
+      "light": "#983340",
+      "cream": "#983340",
+      "emerald": "#9c3948"
+    },
+    "offlineText": {
+      "dark": "#e76060",
+      "light": "#9f2535",
+      "cream": "#922535",
+      "emerald": "#ff9696"
+    },
+    "onlineText": {
+      "dark": "#79d4a3",
+      "light": "#18633e",
+      "cream": "#215f3e",
+      "emerald": "#8cddb1"
+    },
+    "offlineMuted": {
+      "dark": "#9ba2ab",
+      "light": "#506072",
+      "cream": "#645747",
+      "emerald": "#9bb2a4"
+    },
+    "chatRead": {
+      "dark": "#a8b7c6",
+      "light": "#536679",
+      "cream": "#675a4b",
+      "emerald": "#afc7bb"
+    },
+    "chatReady": {
+      "dark": "#32d17b",
+      "light": "#0b7334",
+      "cream": "#116c35",
+      "emerald": "#3ad77c"
+    },
+    "chatWorking": {
+      "dark": "#73c3f4",
+      "light": "#155b8d",
+      "cream": "#205b84",
+      "emerald": "#78c2f1"
+    },
+    "chatAttention": {
+      "dark": "#ffc15f",
+      "light": "#965000",
+      "cream": "#934a00",
+      "emerald": "#ffc16b"
+    },
+    "programSurface": {
+      "dark": "#1b4e36",
+      "light": "#d6eddf",
+      "cream": "#dfeadc",
+      "emerald": "#1c533c"
+    },
+    "programBorder": {
+      "dark": "#55c983",
+      "light": "#2b6a47",
+      "cream": "#326346",
+      "emerald": "#64ce91"
+    },
+    "previewSurface": {
+      "dark": "#574626",
+      "light": "#f4e4c4",
+      "cream": "#f3ddb5",
+      "emerald": "#584624"
+    },
+    "previewBorder": {
+      "dark": "#e2b75d",
+      "light": "#8c5916",
+      "cream": "#855110",
+      "emerald": "#e4b86b"
+    },
+    "readySurface": {
+      "dark": "#28231d",
+      "light": "#f4ead5",
+      "cream": "#f3e5c8",
+      "emerald": "#302b1d"
+    },
+    "readyBorder": {
+      "dark": "#776246",
+      "light": "#a17a3e",
+      "cream": "#9b763c",
+      "emerald": "#917c51"
+    },
+    "readyText": {
+      "dark": "#b59d78",
+      "light": "#745019",
+      "cream": "#71501d",
+      "emerald": "#c8af83"
+    },
+    "recLive": {
+      "dark": "#b32030",
+      "light": "#a82033",
+      "cream": "#a82033",
+      "emerald": "#aa2838"
+    },
+    "recFill": {
+      "dark": "#9f2434",
+      "light": "#972639",
+      "cream": "#972639",
+      "emerald": "#a3283e"
+    },
+    "recPressed": {
+      "dark": "#c52d43",
+      "light": "#831628",
+      "cream": "#831628",
+      "emerald": "#c23148"
+    },
+    "recDisabled": {
+      "dark": "#642d36",
+      "light": "#e5bdc3",
+      "cream": "#e7bfc4",
+      "emerald": "#62343b"
+    },
+    "recGlyph": {
+      "dark": "#ff5366",
+      "light": "#ff9aa5",
+      "cream": "#ff9aa5",
+      "emerald": "#ff8793"
+    },
+    "recGlyphDim": {
+      "dark": "#b86b77",
+      "light": "#7e3a45",
+      "cream": "#7e3a45",
+      "emerald": "#c2828d"
+    },
+    "recGlow": {
+      "dark": "#e64256",
+      "light": "#d6465b",
+      "cream": "#d6465b",
+      "emerald": "#e64256"
+    },
+    "recBorder": {
+      "dark": "#ff697a",
+      "light": "#f9828b",
+      "cream": "#f9828b",
+      "emerald": "#fc7184"
+    },
+    "stopConfirm": {
+      "dark": "#9b590d",
+      "light": "#8f4e00",
+      "cream": "#8f4e00",
+      "emerald": "#9c5c14"
+    },
+    "stopGlyph": {
+      "dark": "#ffcc70",
+      "light": "#ffe1aa",
+      "cream": "#ffe1aa",
+      "emerald": "#ffd38f"
+    },
+    "audioTrack": {
+      "dark": "#4589b4",
+      "light": "#286590",
+      "cream": "#42667a",
+      "emerald": "#579eaf"
+    },
+    "audioCool": {
+      "dark": "#65bdec",
+      "light": "#145e91",
+      "cream": "#2f5d80",
+      "emerald": "#7bcbd4"
+    },
+    "audioWarm": {
+      "dark": "#f3ad61",
+      "light": "#8c4d11",
+      "cream": "#874c16",
+      "emerald": "#f1ad65"
+    },
+    "audioZero": {
+      "dark": "#ecf2f8",
+      "light": "#465a66",
+      "cream": "#62543e",
+      "emerald": "#e2f3ee"
+    },
+    "signalBackground": {
+      "dark": "#24282d",
+      "light": "#455462",
+      "cream": "#594e44",
+      "emerald": "#2c3938"
+    },
+    "signalInactive": {
+      "dark": "#78838f",
+      "light": "#78838f",
+      "cream": "#78838f",
+      "emerald": "#78838f"
+    },
+    "signalGood": {
+      "dark": "#37d247",
+      "light": "#37d247",
+      "cream": "#37d247",
+      "emerald": "#37d247"
+    },
+    "signalWarning": {
+      "dark": "#e5af24",
+      "light": "#e5af24",
+      "cream": "#e5af24",
+      "emerald": "#e5af24"
+    },
+    "signalClip": {
+      "dark": "#e33b57",
+      "light": "#e33b57",
+      "cream": "#e33b57",
+      "emerald": "#e33b57"
+    },
+    "meterTextFallback": {
+      "dark": "#c3cbd5",
+      "light": "#3b4c61",
+      "cream": "#5e4e3d",
+      "emerald": "#c2d9ce"
+    },
+    "chatReadyRow": {
+      "dark": "#203b31",
+      "light": "#dcf4e6",
+      "cream": "#e3f1df",
+      "emerald": "#234133"
+    },
+    "chatAttentionRow": {
+      "dark": "#3b3327",
+      "light": "#fff0d2",
+      "cream": "#f8e6c5",
+      "emerald": "#403725"
+    }
+  }
+}

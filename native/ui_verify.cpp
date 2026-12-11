@@ -26,6 +26,72 @@ LV_FONT_DECLARE(obs_digits_32);
 
 namespace nasdeck
 {
+	// Exercise the normal binary endpoint and LVGL event path without opening a port.
+	class PanelSession final : public NaWServer::WebSocketSession
+	{
+	public:
+		std::vector<lvgl_cbor::DataValue> frames;
+		NaWServer::WebSocketSendResult sendCopy(const uint8_t *data, size_t size, bool binary) override
+		{
+			lvgl_cbor::DataValue value;
+			std::string error;
+			if(!binary || !lvgl_cbor::decode_data_value(data, size, value, error))
+				return NaWServer::WebSocketSendResult::InvalidArgument;
+
+			frames.push_back(std::move(value));
+			return NaWServer::WebSocketSendResult::Queued;
+		}
+
+		void invalidate() override
+		{
+		}
+
+	};
+
+	class PanelExchange final : public NaWServer::WebSocketExchange
+	{
+	public:
+		std::shared_ptr<PanelSession> session = std::make_shared<PanelSession>();
+		~PanelExchange() override
+		{
+			close();
+		}
+
+		bool opening() const override
+		{
+			return client_ == nullptr;
+		}
+
+		std::shared_ptr<NaWServer::WebSocketSession> createSession(const NaWServer::WebSocketLimits &) override
+		{
+			return session;
+		}
+
+		NaWServer::WebSocketClient *client() const override
+		{
+			return client_;
+		}
+
+		void attach(NaWServer::WebSocketClient *value) override
+		{
+			client_ = value;
+		}
+
+		NaWServer::WebSocketReadResult readMessage(const NaWServer::WebSocketLimits &) override
+		{
+			return {NaWServer::WebSocketReadStatus::Ignored, {}};
+		}
+
+		void close() override
+		{
+			NaWServer::WebSocketEndpoint::disconnect(client_);
+			client_ = nullptr;
+		}
+
+	private:
+		NaWServer::WebSocketClient *client_{};
+	};
+
 	class ObsUiFixture
 	{
 	public:
@@ -129,23 +195,26 @@ namespace nasdeck
 		auto find = [&](const std::string &id) {
 				return dock.project_->find(id.c_str());
 			};
+		check(dock.project_->status().displayed_screen == "console" && find("record-start") &&
+		    !find("chat-open0") && !find("console-home"), "Studio opens the full dedicated OBS console");
 		dock.network_status(true, "192.0.2.77", -67);
 		pump(40);
 		auto *network_label = find("console-network");
 		auto *rssi_label = find("console-rssi");
 		check(network_label && std::string(lv_label_get_text(network_label)) == "192.0.2.77" &&
-		    lv_color_eq(lv_obj_get_style_text_color(network_label, LV_PART_MAIN), lv_color_hex(0xedf2f8)),
+		    lv_color_eq(lv_obj_get_style_text_color_filtered(network_label, LV_PART_MAIN), lv_color_hex(0xedf2f8)),
 		    "online network source displays only the assigned IP in white");
 		check(rssi_label && std::string(lv_label_get_text(rssi_label)) == "-67 dBm",
 		    "header displays the fresh numerical Wi-Fi RSSI");
 		dock.network_status(false, "192.0.2.77");
 		pump(40);
 		check(network_label && std::string(lv_label_get_text(network_label)) == "..." &&
-		    lv_color_eq(lv_obj_get_style_text_color(network_label, LV_PART_MAIN), lv_color_hex(0xe76060)) &&
+		    lv_color_eq(lv_obj_get_style_text_color_filtered(network_label, LV_PART_MAIN), lv_color_hex(0xe76060)) &&
 		    rssi_label && std::string(lv_label_get_text(rssi_label)) == "...",
 		    "disconnection replaces stale IP and RSSI with the red IP placeholder");
-		const std::array<const char *, 4> pages{{"console", "audio", "details", "fonts"}};
-		std::array<lv_area_t, 4> tab_areas{};
+		const std::array<const char *, 6> pages{{"console", "audio", "desk", "details", "fonts", "settings"}};
+		const std::array<const char *, 6> tabs{{"obs", "audio", "chats", "info", "fonts", "settings"}};
+		std::array<lv_area_t, 6> tab_areas{};
 		lv_area_t header_area{};
 		bool shell_recorded{};
 		auto same_area = [](const lv_area_t &first, const lv_area_t &second) {
@@ -156,7 +225,7 @@ namespace nasdeck
 				bool present = true, positions = true;
 				for(size_t index = 0; index < pages.size(); ++index)
 				{
-					const auto id = page + (index == 2 ? "-info" : std::string("-nav-") + pages[index]);
+					const auto id = page + "-tab-" + tabs[index];
 					auto *tab = find(id);
 					present = present && tab;
 					if(!tab) continue;
@@ -167,8 +236,14 @@ namespace nasdeck
 					else tab_areas[index] = area;
 
 					positions = positions && area.x1 >= 0 && area.x2 < 800 && area.y1 >= 400 && area.y2 < 480;
+					const bool selected = lv_obj_has_state(tab, LV_STATE_CHECKED);
+					if(selected != (page == pages[index]))
+						std::printf("Tab %s: selected=%d at (%d,%d)-(%d,%d)\n", id.c_str(), selected,
+						    area.x1, area.y1, area.x2, area.y2);
+
+					positions = positions && selected == (page == pages[index]);
 				}
-				check(present, (page + ": all four bottom tabs present").c_str());
+				check(present, (page + ": all six bottom tabs present").c_str());
 				if(auto *header = find(page + "-header"))
 				{
 					lv_area_t area{};
@@ -199,8 +274,8 @@ namespace nasdeck
 				    std::string(lv_label_get_text(status)) == "OBS" &&
 				    lv_obj_get_width(status) == 58 && lv_obj_get_height(status) == 26 &&
 				    lv_obj_get_style_radius(status, LV_PART_MAIN) >= 13 &&
-				    lv_color_eq(lv_obj_get_style_text_color(status, LV_PART_MAIN), lv_color_hex(0xffffff)) &&
-				    lv_color_eq(lv_obj_get_style_bg_color(status, LV_PART_MAIN),
+				    lv_color_eq(lv_obj_get_style_text_color_filtered(status, LV_PART_MAIN), lv_color_hex(0xffffff)) &&
+				    lv_color_eq(lv_obj_get_style_bg_color_filtered(status, LV_PART_MAIN),
 				    lv_color_hex(*online ? 0x216846 : 0xa4343c)),
 				    (page + ": rounded white OBS status reflects the confirmed connection").c_str());
 				auto *header = find(page + "-header");
@@ -255,6 +330,37 @@ namespace nasdeck
 		pump(300);
 		check(dock.data_.source("obs.session") != nullptr, "structured binding sources registered");
 		shell("console");
+		const auto studio_epoch = dock.panel_epoch_;
+		click("console-tab-chats");
+		check(dock.panel_profile_ == "desk" && dock.panel_epoch_ == studio_epoch + 1 &&
+		    find("chat-open9") && !find("record-start"), "Chats tab opens the dedicated Desk profile");
+		shell("desk");
+		capture("desk");
+		click("desk-tab-audio");
+		check(dock.project_->status().displayed_screen == "audio", "Audio tab works directly from Chats");
+		click("audio-tab-chats");
+		check(dock.project_->status().displayed_screen == "desk" && dock.panel_epoch_ == studio_epoch + 1,
+		    "selecting the current profile from Audio returns to its entry without resetting its generation");
+		click("desk-tab-obs");
+		check(dock.panel_profile_ == "studio" && dock.panel_epoch_ == studio_epoch + 2 && find("record-start"),
+		    "OBS tab restores the full console");
+		auto select_tab = [&](size_t index) {
+				const auto current = dock.project_->status().displayed_screen;
+				auto *tab = find(current + "-tab-" + tabs[index]);
+				if(!tab || !lv_obj_is_visible(tab) || lv_obj_has_state(tab, LV_STATE_DISABLED)) return false;
+
+				lv_obj_send_event(tab, LV_EVENT_CLICKED, nullptr);
+				pump(30);
+				return dock.project_->status().displayed_screen == pages[index];
+			};
+		for(size_t from = 0; from < pages.size(); ++from)
+		{
+			bool reachable = true;
+			for(size_t to = 0; to < pages.size(); ++to)
+				reachable = select_tab(from) && select_tab(to) && reachable;
+			check(reachable, (std::string(pages[from]) + ": direct navigation to each full screen").c_str());
+		}
+		check(select_tab(0), "return to OBS after testing all tab pairs");
 		for(const char *action : {"start", "pause", "resume", "stop"})
 		{
 			auto *button = find(std::string("record-") + action);
@@ -276,15 +382,21 @@ namespace nasdeck
 		check(find("scene0") && find("input0-meter") && find("input0-gain") && find("input0-mute"),
 		    "main console shows scenes, recording controls and audio together");
 		capture("console");
-		click("console-nav-audio");
+		click("console-tab-audio");
 		pump(500);
 		shell("audio");
 		check(!obs || obs->snapshot().meter_events > 0, "meters received on audio page");
 		capture("audio");
-		click("audio-info");
+		click("audio-tab-info");
 		shell("details");
+		click("details-tab-settings");
+		shell("settings");
+		check(lv_obj_get_width(find("settings-tab-settings")) == 46 && !find("details-refresh"),
+		    "the Settings gear has a narrow tab and a separate screen");
+		capture("settings");
+		click("settings-tab-info");
 		capture("details");
-		click("details-nav-fonts");
+		click("details-tab-fonts");
 		shell("fonts");
 		check(find("fonts-reference") && find("fonts-sample") && find("fonts-size") && find("fonts-scale"),
 		    "font page contains fixed comparison, selected specimen and size controls");
@@ -363,7 +475,7 @@ namespace nasdeck
 			pump(100);
 		}
 
-		click("fonts-nav-console");
+		click("fonts-tab-obs");
 		check(dock.project_->find("record-start") != nullptr, "domain navigation restored");
 		auto reject_obsolete_pages = [&](const char *mode) {
 				const auto original_confirmation = dock.stop_confirm_until_;
@@ -504,8 +616,8 @@ namespace nasdeck
 			auto *silent_meter = find("input1-meter");
 			check(active_name && silent_name && inactive_strip && inactive_gain && inactive_mute &&
 			    inactive_meter && silent_meter && lv_obj_is_visible(inactive_strip) &&
-			    lv_color_eq(lv_obj_get_style_text_color(active_name, LV_PART_MAIN),
-			    lv_obj_get_style_text_color(silent_name, LV_PART_MAIN)) &&
+			    lv_color_eq(lv_obj_get_style_text_color_filtered(active_name, LV_PART_MAIN),
+			    lv_obj_get_style_text_color_filtered(silent_name, LV_PART_MAIN)) &&
 			    !lv_obj_has_state(inactive_meter, LV_STATE_USER_3) && !lv_obj_has_state(silent_meter,
 			    LV_STATE_USER_3) &&
 			    !lv_obj_has_state(inactive_gain, LV_STATE_DISABLED) && !lv_obj_has_state(inactive_mute,
@@ -698,7 +810,7 @@ namespace nasdeck
 				}
 				auto *connection = find("console-obs-status");
 				check(connection && lv_obj_has_state(connection, LV_STATE_USER_1) &&
-				    lv_color_eq(lv_obj_get_style_bg_color(connection, LV_PART_MAIN), lv_color_hex(0x216846)),
+				    lv_color_eq(lv_obj_get_style_bg_color_filtered(connection, LV_PART_MAIN), lv_color_hex(0x216846)),
 				    "confirmed ready console shows the green OBS connection status");
 				check(scene_flag(0, "program") && !scene_flag(0, "preview") && scene_flag(1, "preview") &&
 				    !scene_flag(1, "program") && find("scene0") && find("scene1") &&
@@ -742,14 +854,14 @@ namespace nasdeck
 				    "main console recording controls follow confirmed REC state");
 				if(stop)
 				{
-					const auto normal = lv_obj_get_style_bg_color(stop, LV_PART_MAIN);
-					const auto normal_glyph = lv_obj_get_style_bg_image_recolor(stop, LV_PART_MAIN);
+					const auto normal = lv_obj_get_style_bg_color_filtered(stop, LV_PART_MAIN);
+					const auto normal_glyph = lv_obj_get_style_bg_image_recolor_filtered(stop, LV_PART_MAIN);
 					const auto queued = ObsUiFixture::queued(fixture);
 					dock.stop_confirm_until_ = 0;
 					click("record-stop");
 					check(lv_obj_has_state(stop, LV_STATE_USER_1) &&
-					    !lv_color_eq(lv_obj_get_style_bg_color(stop, LV_PART_MAIN), normal) &&
-					    !lv_color_eq(lv_obj_get_style_bg_image_recolor(stop, LV_PART_MAIN), normal_glyph) &&
+					    !lv_color_eq(lv_obj_get_style_bg_color_filtered(stop, LV_PART_MAIN), normal) &&
+					    !lv_color_eq(lv_obj_get_style_bg_image_recolor_filtered(stop, LV_PART_MAIN), normal_glyph) &&
 					    lv_obj_get_style_bg_opa(stop, LV_PART_MAIN) == LV_OPA_COVER &&
 					    lv_obj_get_style_border_width(stop, LV_PART_MAIN) == 0 &&
 					    lv_obj_get_style_outline_width(stop, LV_PART_MAIN) == 0 &&
@@ -870,9 +982,11 @@ namespace nasdeck
 
 					return true;
 				};
-			auto audio_setting = [&](const char *id) {
+			auto audio_setting = [&](const char *key, lvgl_cbor::DataValue value) {
 					publish();
-					const bool accepted = click(id);
+					std::string error;
+					const bool accepted = dock.data_.write("ui.audio", {std::string(key)}, value, error);
+					check(accepted, key);
 					publish();
 					pump(40);
 					return accepted;
@@ -887,7 +1001,7 @@ namespace nasdeck
 			const auto requests_before = fixture.snapshot().request_count;
 			for(int scale : {2, 3, 1})
 			{
-				audio_setting("mixer-bitmap-scale");
+				audio_setting("bitmap_scale", scale);
 				bool scales_match = audio_number("bitmap_scale") == scale &&
 				    lv_obj_get_width(common_column) == 19 * scale;
 				for(const auto &nodes : mixer_nodes)
@@ -901,7 +1015,7 @@ namespace nasdeck
 				    "1x/2x/3x numeric scale bindings resize the shared lane without rebuilding controls");
 			}
 			const int initial_meter_width = lv_obj_get_width(mixer_nodes[0][5]);
-			audio_setting("mixer-toggle-faders");
+			audio_setting("faders", false);
 			bool meters_fill = true;
 			for(const auto &nodes : mixer_nodes)
 				meters_fill = meters_fill && !lv_obj_is_visible(nodes[3]) && lv_obj_is_visible(nodes[5]) &&
@@ -910,36 +1024,36 @@ namespace nasdeck
 			    aligned_axes(),
 			    "hiding faders gives their full horizontal space to the existing indicators");
 			capture("mixer-indicators");
-			audio_setting("mixer-toggle-faders");
-			audio_setting("mixer-toggle-meters");
+			audio_setting("faders", true);
+			audio_setting("meters", false);
 			bool faders_fill = !lv_obj_is_visible(common_widget);
 			for(const auto &nodes : mixer_nodes)
 				faders_fill = faders_fill && lv_obj_is_visible(nodes[3]) && !lv_obj_is_visible(nodes[5]) &&
 				    lv_obj_get_width(nodes[2]) == lv_obj_get_content_width(nodes[1]);
 			check(faders_fill && same_nodes() && aligned_axes(),
 			    "hiding indicators and their common scale leaves faders filling each existing strip");
-			audio_setting("mixer-toggle-meters");
+			audio_setting("meters", true);
 			const int initial_axis_height = lv_obj_get_height(mixer_nodes[0][1]);
-			audio_setting("mixer-toggle-mute");
+			audio_setting("mute", false);
 			bool mute_hidden = true;
 			for(const auto &nodes : mixer_nodes)
 				mute_hidden = mute_hidden && !lv_obj_is_visible(nodes[6]);
 			check(mute_hidden && lv_obj_get_height(mixer_nodes[0][1]) > initial_axis_height &&
 			    same_nodes() && aligned_axes(), "hiding Mute grows the common fader and indicator axis");
-			audio_setting("mixer-toggle-mute");
-			audio_setting("mixer-toggle-gain");
+			audio_setting("mute", true);
+			audio_setting("gain", false);
 			bool gain_hidden = true;
 			for(const auto &nodes : mixer_nodes)
 				gain_hidden = gain_hidden && !lv_obj_is_visible(nodes[7]);
 			check(gain_hidden && lv_obj_get_height(mixer_nodes[0][1]) > initial_axis_height &&
 			    same_nodes() && aligned_axes(),
 			    "hiding gain readouts releases their height without leaving blank rows");
-			audio_setting("mixer-toggle-gain");
+			audio_setting("gain", true);
 			const int initial_strip_width = lv_obj_get_width(mixer_nodes[0][0]);
-			audio_setting("mixer-toggle-numbers");
+			audio_setting("numbers", false);
 			check(!lv_obj_is_visible(common_widget) && lv_obj_get_width(mixer_nodes[0][0]) > initial_strip_width &&
 			    same_nodes() && aligned_axes(), "hiding numbers releases the central lane to the six strips");
-			audio_setting("mixer-toggle-numbers");
+			audio_setting("numbers", true);
 			check(aligned_axes() && same_nodes() && lv_obj_is_visible(mixer_nodes[0][6]),
 			    "restoring all mixer options preserves each independent Mute control and the aligned axes");
 
@@ -952,14 +1066,14 @@ namespace nasdeck
 			    lv_slider_get_value(mixer_nodes[0][3]) == gain_position_max &&
 			    std::string(lv_label_get_text(mixer_nodes[0][7])).find("+2.7") != std::string::npos,
 			    "positive actual gain stays visible numerically when its attenuation-only fader is at zero");
-			audio_setting("mixer-maximum");
+			audio_setting("maximum_db", 6);
 			bool extended = true;
 			for(const auto &nodes : mixer_nodes)
 				extended = extended && audio_fader_range(nodes[3]).maximum_db == 6;
 			check(extended && lv_slider_get_value(mixer_nodes[0][3]) < gain_position_max &&
 			    lv_obj_has_state(mixer_nodes[0][3], LV_STATE_USER_2),
 			    "maximum setting extends all existing faders to +6 dB through native range bindings");
-			audio_setting("mixer-maximum");
+			audio_setting("maximum_db", 0);
 			const auto unchanged_source = fixture.snapshot();
 			check(audio_fader_range(mixer_nodes[0][3]).maximum_db == 0 && same_nodes() &&
 			    unchanged_source.inputs[0].gain_db == 2.7 && unchanged_source.request_count == requests_before &&
@@ -969,6 +1083,16 @@ namespace nasdeck
 			publish();
 			pump(40);
 			capture("mixer-restored");
+			std::string theme_error;
+			auto *meter = mixer_nodes[0][5];
+			const auto band = lv_obj_get_style_bg_color_filtered(meter, LV_PART_INDICATOR);
+			const auto scale = lv_obj_get_style_text_color_filtered(common_widget, LV_PART_MAIN);
+			check(dock.select_theme("light", theme_error) && same_nodes() &&
+			    lv_color_eq(lv_obj_get_style_bg_color_filtered(meter, LV_PART_INDICATOR), band) &&
+			    !lv_color_eq(lv_obj_get_style_text_color_filtered(common_widget, LV_PART_MAIN), scale),
+			    "custom audio meter retains signal colors and recolors its numeric scale");
+			capture("theme-audio-light");
+			check(dock.select_theme("dark", theme_error), "restore dark theme for existing meter checks");
 		}
 
 		dock.obs_command("audio", dock.obs_notice_);
@@ -1059,9 +1183,16 @@ namespace nasdeck
 		}
 
 		capture("audio-faders");
+		publish();
 		dock.obs_command("console", dock.obs_notice_);
 		pump(200);
+		const auto *scene_count = dock.data_.read("obs.session", {std::string("scene_count")});
+		check(scene_count && *scene_count == lvgl_cbor::DataValue(static_cast<int>(stable.scenes.size())),
+		    "geometry baseline uses the same scene inventory as pending and error snapshots");
 		std::vector<lv_area_t> before, after;
+		auto *baseline_left = find("console-left");
+		check(baseline_left && lv_obj_get_width(baseline_left) == lv_obj_get_style_width(baseline_left, LV_PART_MAIN),
+		    "the first active layout applies the scene-dependent width");
 		geometry(geometry, dock.project_->root(), before);
 		stable.busy = true;
 		stable.pending = "Stopping";
@@ -1072,7 +1203,16 @@ namespace nasdeck
 				if(before.size() != after.size()) return false;
 
 				for(size_t i = 0; i < before.size(); ++i)
-					if(std::memcmp(&before[i], &after[i], sizeof(lv_area_t))) return false;
+					if(std::memcmp(&before[i], &after[i], sizeof(lv_area_t)))
+					{
+						const auto &a = before[i], &b = after[i];
+						std::printf("Layout member %zu (%ld,%ld,%ld,%ld) -> (%ld,%ld,%ld,%ld)\n", i,
+						    static_cast<long>(a.x1), static_cast<long>(a.y1), static_cast<long>(a.x2),
+						    static_cast<long>(a.y2),
+						    static_cast<long>(b.x1), static_cast<long>(b.y1), static_cast<long>(b.x2),
+						    static_cast<long>(b.y2));
+						return false;
+					}
 
 				return true;
 			};
@@ -1095,7 +1235,7 @@ namespace nasdeck
 		    std::string(lv_label_get_text(text)) == "OFF" && !lv_obj_has_state(text, LV_STATE_USER_1),
 		    "disconnection invalidates raw REC and turns the recording/streaming display OFF");
 		auto *offline_status = find("console-obs-status");
-		check(offline_status && lv_color_eq(lv_obj_get_style_bg_color(offline_status, LV_PART_MAIN),
+		check(offline_status && lv_color_eq(lv_obj_get_style_bg_color_filtered(offline_status, LV_PART_MAIN),
 		    lv_color_hex(0xa4343c)), "disconnection changes the OBS status background to dark red");
 		check(lv_obj_has_state(dock.project_->find("record-start"), LV_STATE_DISABLED),
 		    "offline controls disabled");
@@ -1311,15 +1451,15 @@ namespace nasdeck
 			const int zero = value.zero_position;
 			method(widget, 256, {zero - 100});
 			check(lv_obj_has_state(widget, LV_STATE_USER_1) && !lv_obj_has_state(widget, LV_STATE_USER_2) &&
-			    lv_color_eq(lv_obj_get_style_bg_color(widget, LV_PART_KNOB), cold),
+			    lv_color_eq(lv_obj_get_style_bg_color_filtered(widget, LV_PART_KNOB), cold),
 			    "negative gain resolves the theme cold knob style");
 			method(widget, 256, {zero});
 			check(!lv_obj_has_state(widget, LV_STATE_USER_1) && !lv_obj_has_state(widget, LV_STATE_USER_2) &&
-			    lv_color_eq(lv_obj_get_style_bg_color(widget, LV_PART_KNOB), neutral),
+			    lv_color_eq(lv_obj_get_style_bg_color_filtered(widget, LV_PART_KNOB), neutral),
 			    "rounded zero position resolves the theme neutral knob style");
 			method(widget, 256, {zero + 100});
 			check(!lv_obj_has_state(widget, LV_STATE_USER_1) && lv_obj_has_state(widget, LV_STATE_USER_2) &&
-			    lv_color_eq(lv_obj_get_style_bg_color(widget, LV_PART_KNOB), warm),
+			    lv_color_eq(lv_obj_get_style_bg_color_filtered(widget, LV_PART_KNOB), warm),
 			    "positive gain resolves the theme warm knob style");
 			lv_slider_set_value(widget, zero - 50, LV_ANIM_OFF);
 			audio_fader_sync(widget);
@@ -1418,14 +1558,14 @@ namespace nasdeck
 				    [](const auto &screen) {
 					return screen.name == "record";
 				}),
-				    "canonical project enters Console and has no legacy Record screen");
+				    "canonical project enters Studio and has no legacy Record screen");
 				const auto bytes = lvgl_cbor::encode_project(bundle);
 				ObsSettings settings;
 				settings.address = "192.0.2.1";
 				ObsController startup_obs(settings);
 				auto *previous_screen = lv_screen_active();
 				{
-					Dock startup("", &startup_obs);
+					Dock startup("fixture-token", &startup_obs);
 					if(check(startup.begin(bytes.data(), bytes.size(), error),
 					    "production Dock starts with a configured offline OBS controller"))
 					{
@@ -1439,14 +1579,753 @@ namespace nasdeck
 						const auto *record = startup.data_.read("obs.session", {std::string("record")});
 						check(status.displayed_screen == "console" && startup.project_->root() &&
 						    lv_screen_active() == startup.project_->root(),
-						    "configured-OBS startup mounts and activates canonical Console entry");
+						    "configured-OBS startup mounts and activates canonical Studio entry");
 						check(online && *online == lvgl_cbor::DataValue(false) && record &&
 						    *record == lvgl_cbor::DataValue("UNKNOWN") && sign &&
 						    std::string(lv_label_get_text(sign)) == "OFF" &&
 						    !lv_obj_has_state(sign, LV_STATE_USER_1) && start &&
 						    lv_obj_has_state(start, LV_STATE_DISABLED) && connection &&
-						    lv_color_eq(lv_obj_get_style_bg_color(connection, LV_PART_MAIN), lv_color_hex(0xa4343c)),
+						    lv_color_eq(lv_obj_get_style_bg_color_filtered(connection, LV_PART_MAIN),
+						    lv_color_hex(0xa4343c)),
 						    "configured-OBS startup confirms Offline without a stale recording indication");
+						using O = lvgl_cbor::DataValue::Object;
+						using A = lvgl_cbor::DataValue::Array;
+						const std::string title = "Длительная проверка уведомлений и профилей";
+						const O notification{{"id", "opaque-1"}, {"title", title}, {"state", "ready"},
+							{"source", "codex"}, {"model", "gpt-6.2-astra"}, {"reasoningEffort", "xhigh"}};
+						const O another{{"id", "opaque-2"}, {"title", title}, {"state", "attention"},
+							{"source", "antigravity"}, {"model", "gpt-6.2-sol"}, {"reasoningEffort", "medium"}};
+						const O busy{{"id", "opaque-3"}, {"title", "Сборка"}, {"state", "working"},
+							{"source", "claude"}, {"model", ""}, {"reasoningEffort", ""}};
+						const O seen{{"id", "opaque-4"}, {"title", "Предыдущая проверка"}, {"state", "read"},
+							{"source", "antigravity"}, {"model", ""}, {"reasoningEffort", ""}};
+						PanelExchange peer;
+						if(!check(startup.prepare(peer.session).commit(peer), "in-memory WebSocket peer admitted"))
+							return 1;
+
+						++startup.generation_;
+						auto request = [&](int op, O payload) {
+								const auto wire = lvgl_cbor::encode_data_value(A{1, op, std::move(payload)});
+								startup.receive(peer.client(), wire.data(), wire.size(), true);
+								startup.poll();
+								startup.poll();
+							};
+						auto tap = [&](const char *id) {
+								auto *button = startup.project_->find(id);
+								if(check(button && lv_obj_is_visible(button) && !lv_obj_has_state(button,
+								    LV_STATE_DISABLED), id))
+									lv_obj_send_event(button, LV_EVENT_CLICKED, nullptr);
+
+								startup.poll();
+							};
+						request(12, {{"request", 1}});
+						const auto epoch = startup.panel_epoch_;
+						request(14, {{"request", 2}, {"profile", "studio"}, {"generation", epoch},
+								{"channel", "notifications"}, {"offset", 0}, {"total", 3},
+								{"value", A{notification, another, busy}}});
+						check(startup.project_->status().displayed_screen == "console" &&
+						    !startup.project_->find("chat-open0"),
+						    "new notifications never navigate away from the OBS console");
+						request(13, {{"request", 4}, {"profile", "desk"}, {"generation", epoch}});
+						const auto desk_epoch = startup.panel_epoch_;
+						check(startup.panel_profile_ == "desk" && desk_epoch == epoch + 1 &&
+						    startup.notifications_.empty(),
+						    "remote selection opens Chats and invalidates former profile data");
+						auto write_part = [&](int request_id, int offset, int total, A rows) {
+								request(14, {{"request", request_id}, {"profile", "desk"}, {"generation", desk_epoch},
+										{"channel", "notifications"}, {"offset", offset}, {"total", total},
+										{"value", std::move(rows)}});
+							};
+						auto write_rows = [&](int request_id, A rows) {
+								const auto count = static_cast<int>(rows.size());
+								write_part(request_id, 0, count, std::move(rows));
+							};
+						write_rows(11, {notification, another, seen, busy});
+						check(startup.notifications_.size() == 3 && startup.notifications_.working() == 1 &&
+						    startup.data_.read("panel.rows", {size_t{0}, std::string{"id"}}) &&
+						    *startup.data_.read("panel.rows",
+						    {size_t{0}, std::string{"id"}}) == lvgl_cbor::DataValue("opaque-1"),
+						    "NaSeqMen snapshot publishes the exact stable notification ID");
+						lv_obj_update_layout(startup.project_->root());
+						auto *ready_icon = startup.project_->find("chat-source0");
+						auto *attention_icon = startup.project_->find("chat-source1");
+						auto *read_icon = startup.project_->find("chat-source2");
+						auto *working_icon = startup.project_->find("chat-busy0");
+						check(ready_icon && attention_icon && read_icon && working_icon &&
+						    lv_obj_is_visible(ready_icon) && lv_obj_is_visible(working_icon) &&
+						    lv_image_get_src(ready_icon) != lv_image_get_src(attention_icon) &&
+						    lv_image_get_src(attention_icon) == lv_image_get_src(read_icon) &&
+						    lv_image_get_src(working_icon) != lv_image_get_src(ready_icon) &&
+						    lv_image_get_src(working_icon) != lv_image_get_src(attention_icon) &&
+						    lv_color_eq(lv_obj_get_style_image_recolor_filtered(ready_icon, LV_PART_MAIN),
+						    lv_color_hex(0x32d17b)) &&
+						    lv_color_eq(lv_obj_get_style_image_recolor_filtered(attention_icon, LV_PART_MAIN),
+						    lv_color_hex(0xffc15f)) &&
+						    lv_color_eq(lv_obj_get_style_image_recolor_filtered(read_icon, LV_PART_MAIN),
+						    lv_color_hex(0xa8b7c6)) &&
+						    lv_color_eq(lv_obj_get_style_image_recolor_filtered(working_icon, LV_PART_MAIN),
+						    lv_color_hex(0x73c3f4)),
+						    "source icons distinguish three providers and show the four chat states");
+						capture("desk-notifications", startup.project_->root());
+						auto theme_reply = [&](int request_id, const char *scheme, bool ok) {
+								if(peer.session->frames.empty()) return false;
+
+								const auto *reply = std::get_if<A>(&peer.session->frames.back().value);
+								if(!reply || reply->size() != 3 || (*reply)[1] != lvgl_cbor::DataValue(15))
+									return false;
+
+								const auto *state = std::get_if<O>(&(*reply)[2].value);
+								return state && state->at("request") == lvgl_cbor::DataValue(request_id) &&
+								       state->at("theme") == lvgl_cbor::DataValue(scheme) &&
+								       state->at("revision") == lvgl_cbor::DataValue(2) &&
+								       state->at("ok") == lvgl_cbor::DataValue(ok) &&
+								       state->at("profile") == lvgl_cbor::DataValue("desk") &&
+								       state->at("generation") == lvgl_cbor::DataValue(desk_epoch);
+							};
+						const auto *desk_screen = startup.project_->root();
+						auto *focus_tab = startup.project_->find("desk-tab-obs");
+						if(focus_tab) lv_obj_add_state(focus_tab, LV_STATE_FOCUS_KEY);
+
+						struct ThemeProof
+						{
+							const char *name;
+							uint32_t canvas, chat_ready, chat_working, chat_attention, chat_read, focus;
+						};
+						const ThemeProof schemes[] = {
+							{"light", 0xf5f7fa, 0x0b7334, 0x155b8d, 0x965000, 0x536679, 0x235a91},
+							{"cream", 0xfdfbf7, 0x116c35, 0x205b84, 0x934a00, 0x675a4b, 0x87520e},
+							{"emerald", 0x0f1714, 0x3ad77c, 0x78c2f1, 0xffc16b, 0xafc7bb, 0x53c98e},
+							{"dark", 0x131e29, 0x32d17b, 0x73c3f4, 0xffc15f, 0xa8b7c6, 0xa6cce9}
+						};
+						const auto contrast = [](lv_color_t foreground, lv_color_t background) {
+								const auto luminance = [](lv_color_t color) {
+										const uint16_t bits = lv_color_to_u16(color);
+										const auto linear = [](double channel) {
+												return channel <=
+												       0.04045 ? channel / 12.92 : std::pow((channel + 0.055) / 1.055,
+												           2.4);
+											};
+										return 0.2126 * linear((bits >> 11) / 31.) +
+										       0.7152 * linear(((bits >>
+										           5) & 63) / 63.) + 0.0722 * linear((bits & 31) / 31.);
+									};
+								const auto first = luminance(foreground), second = luminance(background);
+								return (std::max(first, second) + 0.05) / (std::min(first, second) + 0.05);
+							};
+						int theme_request = 20;
+						for(const auto &scheme : schemes)
+						{
+							request(17, {{"request", theme_request}, {"theme", scheme.name}});
+							lv_obj_update_layout(lv_screen_active());
+							check(theme_reply(theme_request++, scheme.name, true) &&
+							    desk_screen == startup.project_->root() && startup.notifications_.size() == 3 &&
+							    lv_color_eq(lv_obj_get_style_bg_color_filtered(desk_screen, LV_PART_MAIN),
+							    lv_color_hex(scheme.canvas)),
+							    (std::string("theme reply and same live screen: ") + scheme.name).c_str());
+							auto icon_color = [](lv_obj_t *icon, uint32_t expected) {
+									return icon && lv_color_eq(lv_obj_get_style_image_recolor_filtered(icon,
+									           LV_PART_MAIN),
+									           lv_color_hex(expected));
+								};
+							check(icon_color(ready_icon, scheme.chat_ready) &&
+							    icon_color(working_icon, scheme.chat_working) &&
+							    icon_color(attention_icon, scheme.chat_attention) &&
+							    icon_color(read_icon, scheme.chat_read),
+							    (std::string("theme role colors: ") + scheme.name).c_str());
+							check(focus_tab && lv_obj_get_style_outline_width(focus_tab, LV_PART_MAIN) == 2 &&
+							    lv_color_eq(lv_obj_get_style_outline_color_filtered(focus_tab, LV_PART_MAIN),
+							    lv_color_hex(scheme.focus)),
+							    (std::string("theme keyboard focus: ") + scheme.name).c_str());
+							auto node = [&](const char *id) {
+									return startup.project_->find(id);
+								};
+							auto *fresh = node("chat-open0");
+							auto *question = node("chat-attention-mark1");
+							const auto area = [&](const char *id) {
+									lv_area_t result{};
+									lv_obj_get_coords(node(id), &result);
+									return result;
+								};
+							check(lv_obj_get_style_border_width(fresh, LV_PART_MAIN) == 3 &&
+							    lv_obj_get_style_image_opa(question, LV_PART_MAIN) == LV_OPA_COVER &&
+							    lv_obj_get_style_image_opa(node("chat-attention-mark0"),
+							    LV_PART_MAIN) == LV_OPA_TRANSP &&
+							    lv_obj_get_style_border_width(node("chat-open1"), LV_PART_MAIN) == 0 &&
+							    area("chat-title0").x1 == area("chat-title1").x1 &&
+							    area("chat-title1").x1 == area("chat-title2").x1 &&
+							    area("chat-source0").x1 == area("chat-source1").x1,
+							    (std::string("fixed status shapes and title positions: ") + scheme.name).c_str());
+							auto *model = node("chat-model0");
+							auto *effort = node("chat-effort0");
+							const auto title_area = area("chat-title0");
+							const auto model_area = area("chat-model0");
+							const auto effort_area = area("chat-effort0");
+							check(std::string(lv_label_get_text(model)) == "gpt-6.2-astra" &&
+							    std::string(lv_label_get_text(effort)) == "xhigh" &&
+							    std::string(lv_label_get_text(node("chat-model1"))) == "gpt-6.2-sol" &&
+							    std::string(lv_label_get_text(node("chat-effort1"))) == "medium" &&
+							    !*lv_label_get_text(node("chat-model2")) && !*lv_label_get_text(node("chat-effort2")) &&
+							    title_area.x2 < model_area.x1 && model_area.x2 < effort_area.x1 &&
+							    model_area.x1 == area("chat-model1").x1 &&
+							    effort_area.x1 == area("chat-effort1").x1 &&
+							    lv_obj_get_style_text_align(model, LV_PART_MAIN) == LV_TEXT_ALIGN_LEFT &&
+							    lv_obj_get_style_text_align(node("chat-model1"), LV_PART_MAIN) == LV_TEXT_ALIGN_LEFT &&
+							    lv_obj_get_style_text_align(effort, LV_PART_MAIN) == LV_TEXT_ALIGN_LEFT &&
+							    lv_obj_get_style_pad_left(model,
+							    LV_PART_MAIN) == lv_obj_get_style_pad_left(node("chat-model1"), LV_PART_MAIN) &&
+							    lv_obj_get_style_text_font(model, LV_PART_MAIN) == &obs_font_14 &&
+							    lv_obj_get_style_text_font(effort, LV_PART_MAIN) == &obs_font_14,
+							    (std::string("model and effort stay in fixed monospaced columns: ") +
+							    scheme.name).c_str());
+							lv_area_t full_row{}, full_title{};
+							lv_obj_get_content_coords(node("chat-open2"), &full_row);
+							lv_obj_get_coords(node("chat-title2"), &full_title);
+							check(lv_area_get_width(&model_area) == 116 && lv_area_get_width(&effort_area) == 60 &&
+							    full_title.x1 == title_area.x1 && full_title.x2 == full_row.x2 &&
+							    lv_area_get_width(&full_title) - lv_area_get_width(&title_area) == 186,
+							    (std::string("empty metadata returns the complete right-hand width to the title: ") +
+							    scheme.name).c_str());
+							double worst_text = 100, worst_mark = 100;
+							for(int index = 0; index < 3; ++index)
+							{
+								const auto suffix = std::to_string(index);
+								auto *row = node(("chat-open" + suffix).c_str());
+								auto *title = node(("chat-title" + suffix).c_str());
+								for(bool pressed : {false, true})
+								{
+									lv_obj_set_state(row, LV_STATE_PRESSED, pressed);
+									const auto background = lv_obj_get_style_bg_color_filtered(row, LV_PART_MAIN);
+									worst_text = std::min(worst_text,
+									        contrast(lv_obj_get_style_text_color_filtered(title, LV_PART_MAIN),
+									        background));
+									const auto accent = index == 0 ? lv_obj_get_style_border_color_filtered(fresh,
+									        LV_PART_MAIN) :
+									    index == 1 ? lv_obj_get_style_image_recolor_filtered(question, LV_PART_MAIN) :
+									    lv_obj_get_style_image_recolor_filtered(read_icon, LV_PART_MAIN);
+									worst_mark = std::min(worst_mark, contrast(accent, background));
+									worst_text = std::min(worst_text,
+									        contrast(lv_obj_get_style_text_color_filtered(model,
+									        LV_PART_MAIN), background));
+								}
+								lv_obj_remove_state(row, LV_STATE_PRESSED);
+							}
+							worst_mark = std::min(worst_mark,
+							        contrast(lv_color_hex(scheme.chat_working), lv_color_hex(scheme.canvas)));
+							std::printf("RGB565 %s: text %.2f:1, status marks %.2f:1\n", scheme.name, worst_text,
+							    worst_mark);
+							check(worst_text >= 4.5 && worst_mark >= 3.,
+							    "RGB565 chat contrast across row and pressed backgrounds");
+							capture((std::string("theme-") + scheme.name).c_str(), startup.project_->root());
+						}
+						if(focus_tab) lv_obj_remove_state(focus_tab, LV_STATE_FOCUS_KEY);
+
+						request(17, {{"request", 24}, {"theme", "unknown"}});
+						check(theme_reply(24, "dark", false),
+						    "unknown theme returns the active scheme without changing it");
+						request(12, {{"request", 25}});
+						check(theme_reply(25, "dark", true), "READ reports the active color scheme");
+						auto *button = startup.project_->find("chat-open0");
+						if(check(button && lv_obj_is_visible(button), "chat opens directly on full Desk screen"))
+						{
+							lv_area_t area{};
+							lv_obj_get_coords(button, &area);
+							lv_indev_data_t input{};
+							input.point.x = (area.x1 + area.x2) / 2;
+							input.point.y = (area.y1 + area.y2) / 2;
+							auto *pointer = lv_indev_create();
+							lv_indev_set_type(pointer, LV_INDEV_TYPE_POINTER);
+							lv_indev_set_mode(pointer, LV_INDEV_MODE_EVENT);
+							lv_indev_set_user_data(pointer, &input);
+							lv_indev_set_read_cb(pointer, [](lv_indev_t *device, lv_indev_data_t *data) {
+								*data = *static_cast<lv_indev_data_t *>(lv_indev_get_user_data(device));
+							});
+							auto press = [&](lv_indev_state_t state) {
+									input.state = state;
+									lv_indev_read(pointer);
+								};
+							press(LV_INDEV_STATE_PRESSED);
+							write_rows(8, {another, notification, busy});
+							const auto *visible_id = startup.data_.read("panel.rows", {size_t{0}, std::string{"id"}});
+							check(visible_id && *visible_id == lvgl_cbor::DataValue("opaque-1") &&
+							    startup.pending_notifications_ &&
+							    std::string_view((*startup.pending_notifications_)[0].id) == "opaque-2",
+							    "pressed row retains its visible identity while new snapshot reorders identical titles");
+							press(LV_INDEV_STATE_RELEASED);
+							startup.poll();
+							const auto event = [&](const char *channel, const char *value) {
+									return lvgl_cbor::DataValue(A{1, 16,
+												                  O{{"profile", "desk"}, {"generation", desk_epoch},
+																	  {"channel", channel}, {"value", value}}});
+								};
+							check(!peer.session->frames.empty() && peer.session->frames.back() == event("open",
+							    "opaque-1"),
+							    "release sends the original opaque chat ID over WebSocket");
+							const auto *remaining = startup.data_.read("panel.state", {std::string("ready")});
+							check(remaining && *remaining == lvgl_cbor::DataValue(2),
+							    "the open request retains unread status until the host acknowledges it");
+							press(LV_INDEV_STATE_PRESSED);
+							write_rows(9, {notification, busy});
+							const auto count = peer.session->frames.size();
+							press(LV_INDEV_STATE_RELEASED);
+							startup.poll();
+							check(peer.session->frames.size() == count, "removed chat cannot open the replacement row");
+							lv_indev_delete(pointer);
+							write_rows(12,
+							    {O{{"id", "opaque-1"}, {"title", title}, {"state", "read"}, {"source", "codex"},
+									 {"model", "gpt-6.2-astra"}, {"reasoningEffort", "xhigh"}},
+							     busy});
+							const auto *unread = startup.data_.read("panel.state", {std::string("ready")});
+							const auto *available = startup.data_.read("panel.state", {std::string("available")});
+							auto *marker = startup.project_->find("chat-source0");
+							auto *hint = startup.project_->find("chat-tasks-hint");
+							check(unread && *unread == lvgl_cbor::DataValue(0) && available &&
+							    *available == lvgl_cbor::DataValue(1)
+							    && marker && lv_obj_is_visible(marker) &&
+							    lv_color_eq(lv_obj_get_style_image_recolor_filtered(marker, LV_PART_MAIN),
+							    lv_color_hex(0xa8b7c6)) &&
+							    hint && !lv_obj_is_visible(hint),
+							    "host-confirmed read turns the source icon gray and keeps the finished chat available");
+							tap("chat-open0");
+							check(!peer.session->frames.empty() && peer.session->frames.back() == event("open",
+							    "opaque-1"),
+							    "a read chat reopens by its stable ID");
+							tap("desk-tab-settings");
+							lv_obj_update_layout(startup.project_->root());
+							bool theme_choices_fit = true;
+							lv_area_t previous_choice{0, 0, 0, 0};
+							for(const char *name : {"light", "cream", "emerald", "dark"})
+							{
+								const auto id = std::string("details-theme-") + name;
+								auto *choice = startup.project_->find(id.c_str());
+								if(!choice || !lv_obj_is_visible(choice))
+								{
+									theme_choices_fit = false;
+									break;
+								}
+
+								lv_area_t area{};
+								lv_obj_get_coords(choice, &area);
+								theme_choices_fit = theme_choices_fit && area.x1 > previous_choice.x2 &&
+								    area.x2 < 800 && area.y1 >= 40 && area.y2 < 110 &&
+								    lv_area_get_width(&area) >= 85;
+								previous_choice = area;
+							}
+
+							check(theme_choices_fit,
+							    "four separate theme choices fit on Settings");
+							tap("settings-obs-enable");
+							check(!startup.obs_enabled_ && !startup_obs.snapshot().ready &&
+							    ObsUiFixture::queued(startup_obs) == 0,
+							    "disabling direct OBS drops stale control state without sending a command");
+							tap("settings-obs-enable");
+							check(startup.obs_enabled_, "the local OBS switch can be enabled again");
+							tap("details-theme-cream");
+							check(theme_reply(0, "cream", true) &&
+							    lv_obj_has_state(startup.project_->find("details-theme-cream"), LV_STATE_CHECKED),
+							    "local theme setting reports applied cream to the host");
+							capture("theme-local-settings", startup.project_->root());
+							request(17, {{"request", 26}, {"theme", "dark"}});
+							tap("settings-tab-info");
+							tap("details-graph-version");
+							check(!peer.session->frames.empty() && peer.session->frames.back() == event("trigger",
+							    "obs.version"),
+							    "graph-routed OBS action uses the panel event channel");
+						}
+
+						write_rows(3, {notification, notification});
+						check(startup.notifications_.size() == 1,
+						    "duplicate notification IDs preserve the previous snapshot");
+						auto invalid = notification;
+						invalid["source"] = "unknown";
+						write_rows(15, {invalid});
+						invalid.erase("source");
+						write_rows(16, {invalid});
+						check(startup.notifications_.size() == 1 && startup.notifications_[0].state == ChatState::Read,
+						    "unknown and missing notification sources preserve the previous snapshot");
+						request(13, {{"request", 13}, {"profile", "desk"}, {"generation", desk_epoch}});
+						check(startup.project_->status().displayed_screen == "desk" &&
+						    startup.panel_epoch_ == desk_epoch &&
+						    startup.notifications_.size() == 1,
+						    "remote reselect from Info returns to Chats and preserves read state");
+						auto missing_model = notification;
+						missing_model.erase("model");
+						write_rows(61, {missing_model});
+						check(theme_reply(61, "dark", false) && startup.notifications_.size() == 1,
+						    "OP14 revision 2 rejects a missing model");
+						auto invalid_effort = notification;
+						invalid_effort["reasoningEffort"] = std::string(chat_effort_bytes + 1, 'x');
+						write_rows(62, {invalid_effort});
+						check(theme_reply(62, "dark", false) && startup.notifications_.size() == 1,
+						    "OP14 revision 2 rejects overlong effort without replacing the list");
+						A longest;
+						for(size_t index = 0; index < chat_chunk_rows; ++index)
+						{
+							auto row = notification;
+							row["id"] = std::string(chat_text_bytes - 1, 'i') + static_cast<char>('0' + index);
+							row["title"] = std::string(chat_text_bytes, 't');
+							row["model"] = std::string(chat_model_bytes, 'm');
+							row["reasoningEffort"] = std::string(chat_effort_bytes, 'e');
+							longest.emplace_back(std::move(row));
+						}
+						write_rows(63, longest);
+						check(theme_reply(63, "dark", true) && startup.notifications_.size() == chat_chunk_rows,
+						    "a complete worst-case OP14 batch fits the revision 2 frame budget");
+						write_rows(64, {seen});
+						A long_list;
+						for(int index = 0; index < 37; ++index)
+						{
+							const auto suffix = std::to_string(index);
+							long_list.emplace_back(O{{"id", "chat-" + suffix}, {"title", "Чат " + suffix},
+									{"state", index < 14 ? "ready" : index < 35 ? "read" : "working"},
+									{"source", index % 2 ? "codex" : "antigravity"},
+									{"model", index % 2 ? "gpt-6.2-sol" : "gpt-6.1-terra"},
+									{"reasoningEffort", index % 2 ? "xhigh" : "medium"}});
+						}
+
+						auto part = [&](int begin, int end) {
+								return A(long_list.begin() + begin, long_list.begin() + end);
+							};
+						write_part(40, 0, 37, part(0, 10));
+						check(theme_reply(40, "dark", true) && startup.notifications_.size() == 1 &&
+						    startup.notification_draft_.size() == 10,
+						    "first fragment confirms receipt and leaves the previous list intact");
+						write_part(41, 11, 37, part(11, 17));
+						check(theme_reply(41, "dark", false) && startup.notifications_.size() == 1 &&
+						    startup.notification_draft_.empty(), "out-of-sequence fragment discards only the draft");
+						write_part(42, 0, 37, part(0, 10));
+						write_part(43, 10, 37, part(0, 1));
+						check(theme_reply(43, "dark", false) && startup.notifications_.size() == 1,
+						    "same ID in different fragments rejects the entire new snapshot");
+						write_part(44, 0, 37, part(0, 10));
+						write_part(45, 10, 37, part(10, 20));
+						write_part(46, 20, 37, part(20, 30));
+						check(theme_reply(46, "dark", true) && startup.notifications_.size() == 1,
+						    "three accepted chunks still do not expose partial state");
+						write_part(47, 30, 37, part(30, 37));
+						const auto *global_ready = startup.data_.read("panel.state", {std::string("ready")});
+						check(theme_reply(47, "dark", true) && startup.notifications_.size() == 35 &&
+						    startup.notifications_.working() == 2 && global_ready &&
+						    *global_ready == lvgl_cbor::DataValue(14),
+						    "final fragment publishes all chat counts and rows");
+						auto *list = startup.project_->find("chat-tasks-list");
+						if(check(list && lv_obj_get_scroll_bottom(list) > 2 * lv_obj_get_content_height(list),
+						    "long list has a continuous swipe range"))
+						{
+							capture("chat-scroll-top", startup.project_->root());
+							auto *pointer = lv_indev_create();
+							lv_indev_data_t input{};
+							lv_indev_set_type(pointer, LV_INDEV_TYPE_POINTER);
+							lv_indev_set_mode(pointer, LV_INDEV_MODE_EVENT);
+							lv_indev_set_user_data(pointer, &input);
+							lv_indev_set_read_cb(pointer, [](lv_indev_t *device, lv_indev_data_t *sample) {
+								*sample = *static_cast<lv_indev_data_t *>(lv_indev_get_user_data(device));
+							});
+							const auto gesture = [&](int y, lv_indev_state_t state, int x = 350) {
+									input.point = {x, y};
+									input.state = state;
+									lv_indev_read(pointer);
+									startup.poll();
+								};
+							const auto click_at = [&](int x, int y) {
+									gesture(y, LV_INDEV_STATE_PRESSED, x);
+									gesture(y, LV_INDEV_STATE_RELEASED, x);
+								};
+							auto *track = startup.project_->find("chat-scroll-track");
+							auto *thumb = startup.project_->find("chat-scroll-thumb");
+							auto *counter = startup.project_->find("chat-tasks-count");
+							if(check(track && thumb && counter, "chat viewport has a rail, thumb and active new count"))
+							{
+								lv_area_t rail{}, grip{}, label{};
+								lv_obj_get_coords(track, &rail);
+								lv_obj_get_coords(thumb, &grip);
+								lv_obj_get_coords(counter, &label);
+								const auto x = (rail.x1 + rail.x2) / 2;
+								const auto grip_y = (grip.y1 + grip.y2) / 2;
+								const auto bottom = lv_obj_get_scroll_bottom(list);
+								const auto page = lv_obj_get_content_height(list);
+								const auto row_at = [&](size_t index) {
+										if(index < startup.chat_first_ ||
+										    index - startup.chat_first_ >= chat_view_slots)
+											return static_cast<lv_obj_t *>(nullptr);
+
+										return startup.project_->find(("chat-open" +
+										           std::to_string(index - startup.chat_first_)).c_str());
+									};
+								const auto opened = [&](const char *id) {
+										return lvgl_cbor::DataValue(A{1, 16,
+													                  O{{"profile", "desk"}, {"generation", desk_epoch},
+																		  {"channel", "open"}, {"value", id}}});
+									};
+								for(const char *theme : {"light", "cream", "emerald", "dark"})
+								{
+									std::string theme_error;
+									check(startup.select_theme(theme, theme_error), "select theme for ten-row layout");
+									lv_obj_update_layout(list);
+									lv_area_t visible{};
+									lv_obj_get_content_coords(list, &visible);
+									auto complete = [&](lv_obj_t *row) {
+											if(!row || !lv_obj_is_visible(row)) return false;
+
+											lv_area_t area{};
+											lv_obj_get_coords(row, &area);
+											return area.y1 >= visible.y1 && area.y2 <= visible.y2 &&
+											       lv_area_get_height(&area) == 32;
+										};
+									bool ten_visible = page == 340;
+									for(size_t index = 0; index < 10; ++index)
+										ten_visible = ten_visible && complete(row_at(index));
+
+									check(ten_visible && row_at(10) && !lv_obj_is_visible(row_at(10)),
+									    (std::string("ten complete chats and no clipped eleventh row: ") +
+									    theme).c_str());
+									capture((std::string("chat-ten-") + theme).c_str(), startup.project_->root());
+									if(complete(row_at(9)))
+									{
+										lv_area_t tenth{};
+										lv_obj_get_coords(row_at(9), &tenth);
+										const auto count = peer.session->frames.size();
+										click_at(350, (tenth.y1 + tenth.y2) / 2);
+										check(peer.session->frames.size() == count + 1 &&
+										    peer.session->frames.back() == opened("chat-9"),
+										    "the tenth row opens its original chat");
+									}
+
+									click_at(x, rail.y2 - 1);
+									lv_obj_update_layout(list);
+									auto *eleventh = row_at(10);
+									lv_area_t area{};
+									if(eleventh) lv_obj_get_coords(eleventh, &area);
+
+									if(check(complete(eleventh) && area.y1 == visible.y1,
+									    "page down starts on the eleventh chat"))
+									{
+										const auto count = peer.session->frames.size();
+										click_at(350, (area.y1 + area.y2) / 2);
+										check(peer.session->frames.size() == count + 1 &&
+										    peer.session->frames.back() == opened("chat-10"),
+										    "the eleventh row opens its original chat after scrolling");
+									}
+
+									click_at((label.x1 + label.x2) / 2, (label.y1 + label.y2) / 2);
+								}
+
+								const auto before = peer.session->frames.size();
+								check(lv_area_get_width(&rail) == 32 && grip.y1 == rail.y1 && grip.y2 < rail.y2,
+								    "32-pixel rail starts with a proportional thumb at the top");
+								click_at(x, rail.y2 - 1);
+								check(lv_obj_get_scroll_y(list) == page,
+								    "tapping below the thumb steps down one viewport");
+								click_at(x, rail.y1 + 1);
+								check(lv_obj_get_scroll_y(list) == 0, "tapping above the thumb steps up one viewport");
+								gesture(grip_y, LV_INDEV_STATE_PRESSED, x);
+								check(lv_obj_get_scroll_y(list) == 0,
+								    "grabbing the thumb leaves the current row in place");
+								gesture((rail.y1 + rail.y2) / 2, LV_INDEV_STATE_PRESSED, x);
+								check(lv_obj_get_scroll_y(list) > page && lv_obj_get_scroll_y(list) < bottom,
+								    "dragging the thumb scrolls continuously through the list");
+								gesture(rail.y2 + 10, LV_INDEV_STATE_PRESSED, x - 40);
+								gesture(rail.y2 + 10, LV_INDEV_STATE_RELEASED, x - 40);
+								check(lv_obj_get_scroll_y(list) == bottom,
+								    "drag reaches the last row outside the rail");
+								lv_obj_update_layout(track);
+								lv_obj_get_coords(thumb, &grip);
+								check(grip.y2 == rail.y2, "thumb stays flush with the bottom at the last row");
+
+								const auto top_x = (label.x1 + label.x2) / 2;
+								const auto top_y = (label.y1 + label.y2) / 2;
+								click_at(top_x, top_y);
+								const auto *first = startup.data_.read("panel.rows", {size_t{0}, std::string("id")});
+								check(lv_obj_get_scroll_y(list) == 0 && first &&
+								    *first == lvgl_cbor::DataValue("chat-0") &&
+								    peer.session->frames.size() == before && startup.notifications_.unread() == 14,
+								    "new count returns from the final row with no open event or read-state change");
+							}
+
+							const auto events_before_swipe = peer.session->frames.size();
+							gesture(360, LV_INDEV_STATE_PRESSED);
+							for(int y = 340; y >= 130; y -= 15)
+								gesture(y, LV_INDEV_STATE_PRESSED);
+
+							gesture(130, LV_INDEV_STATE_RELEASED);
+							check(lv_obj_get_scroll_y(list) > 100 && peer.session->frames.size() == events_before_swipe,
+							    "real LVGL pointer swipe scrolls across rows without opening a chat");
+							lv_obj_update_layout(list);
+							check(thumb && lv_obj_get_y(thumb) > 0, "swiping rows also moves the thumb");
+							lv_indev_reset(pointer, nullptr);
+							lv_obj_stop_scroll_anim(list);
+							const int32_t old_offset = 16 * startup.chat_row_pitch_ + 5;
+							lv_obj_scroll_to_y(list, old_offset, LV_ANIM_OFF);
+							startup.poll();
+							long_list.insert(long_list.begin(), notification);
+							write_part(50, 0, 38, part(0, 10));
+							write_part(51, 10, 38, part(10, 20));
+							write_part(52, 20, 38, part(20, 30));
+							write_part(53, 30, 38, part(30, 38));
+							check(theme_reply(53, "dark", true) && startup.notifications_.size() == 36 &&
+							    lv_obj_get_scroll_y(list) == old_offset + startup.chat_row_pitch_,
+							    "inserting a new top row preserves the current scroll anchor");
+							lv_obj_scroll_to_y(list, LV_COORD_MAX, LV_ANIM_OFF);
+							startup.poll();
+							lv_obj_update_layout(list);
+							capture("chat-scroll-end", startup.project_->root());
+							const auto slot = 35 - startup.chat_first_;
+							auto *last = slot < chat_view_slots ?
+							    startup.project_->find(("chat-open" + std::to_string(slot)).c_str()) : nullptr;
+							if(check(last && lv_obj_is_visible(last), "last chat is accessible in the reused viewport"))
+							{
+								lv_area_t row{};
+								lv_obj_get_coords(last, &row);
+								const lvgl_cbor::DataValue opened(A{1, 16, O{{"profile", "desk"},
+																		{"generation", desk_epoch}, {"channel", "open"},
+																		{"value", "chat-34"}}});
+								const auto events_before_taps = peer.session->frames.size();
+								for(int count = 0; count < 2; ++count)
+								{
+									gesture((row.y1 + row.y2) / 2, LV_INDEV_STATE_PRESSED);
+									gesture((row.y1 + row.y2) / 2, LV_INDEV_STATE_RELEASED);
+								}
+
+								check(peer.session->frames.size() == events_before_taps + 2 &&
+								    peer.session->frames[events_before_taps] == opened &&
+								    peer.session->frames.back() == opened,
+								    "two taps on a distant read chat send the same exact ID twice");
+							}
+
+							for(auto &entry : long_list)
+							{
+								auto &state = std::get<O>(entry.value).at("state");
+								if(state == lvgl_cbor::DataValue("ready")) state = lvgl_cbor::DataValue("read");
+							}
+
+							write_part(54, 0, 38, part(0, 10));
+							write_part(55, 10, 38, part(10, 20));
+							write_part(56, 20, 38, part(20, 30));
+							write_part(57, 30, 38, part(30, 38));
+							if(counter)
+							{
+								lv_area_t label{};
+								lv_obj_get_coords(counter, &label);
+								const auto before = peer.session->frames.size();
+								click_at((label.x1 + label.x2) / 2, (label.y1 + label.y2) / 2);
+								check(startup.notifications_.unread() == 0 && lv_obj_get_scroll_y(list) == 0 &&
+								    peer.session->frames.size() == before,
+								    "new count remains active with zero new chats");
+							}
+
+							lv_indev_delete(pointer);
+							write_rows(58, {notification});
+							check(track && thumb && lv_obj_has_state(track,
+							    LV_STATE_DISABLED) && !lv_obj_is_visible(thumb),
+							    "a list that fits has no active thumb");
+							write_rows(48, {});
+							check(lv_obj_get_scroll_y(list) == 0 && startup.notifications_.empty() &&
+							    lv_obj_is_visible(startup.project_->find("chat-tasks-hint")),
+							    "empty snapshot clamps scroll and restores the empty-state hint");
+						}
+
+						if(const auto *filename = std::getenv("NASDECK_CHAT_PROOF_ROWS"))
+						{
+							std::ifstream input(filename, std::ios::binary);
+							const std::vector<uint8_t> bytes{std::istreambuf_iterator<char>(input),
+								                             std::istreambuf_iterator<char>()};
+							lvgl_cbor::DataValue proof;
+							std::string error;
+							const bool decoded = lvgl_cbor::decode_data_value(bytes.data(), bytes.size(), proof, error);
+							const auto *rows = std::get_if<A>(&proof.value);
+							if(check(decoded && rows && !rows->empty() && rows->size() <= chat_chunk_rows,
+							    "load optional local sample titles"))
+							{
+								write_rows(66, *rows);
+								check(theme_reply(66, "dark", true) && startup.notifications_.size() == rows->size(),
+								    "local sample titles render through the standard notification path");
+								for(const char *theme : {"light", "cream", "emerald", "dark"})
+								{
+									check(startup.select_theme(theme, error), "theme for local sample titles");
+									capture((std::string("chat-real-") + theme).c_str(), startup.project_->root());
+								}
+								write_rows(67, {});
+							}
+						}
+
+						if(const auto *filename = std::getenv("NASDECK_TEST_PACKAGE"))
+						{
+							std::ifstream input(filename, std::ios::binary);
+							auto package =
+							    std::make_shared<std::vector<uint8_t> >(std::istreambuf_iterator<char>(input),
+							        std::istreambuf_iterator<char>());
+							auto truncated = std::make_shared<std::vector<uint8_t> >(*package);
+							if(!truncated->empty()) truncated->pop_back();
+
+							write_rows(59, {notification});
+							const auto *before = startup.project_->root();
+							const auto peer_generation = startup.panel_peer_;
+							const auto sent = peer.session->frames.size();
+							std::string update_error;
+							check(!startup.apply_project(truncated,
+							    update_error) && startup.project_->root() == before &&
+							    startup.notifications_.size() == 1 && startup.panel_peer_ == peer_generation,
+							    "malformed project package leaves the connected Desk intact");
+							update_error.clear();
+							const bool loaded = startup.apply_project(package, update_error);
+							if(!loaded) std::printf("Live project: %s\n", update_error.c_str());
+
+							auto *menu_label = startup.project_->find("desk-tab-fonts-text");
+							auto *new_icon = startup.project_->find("chat-source0");
+							check(loaded && startup.project_->status().displayed_screen == "workbench" &&
+							    menu_label && std::string(lv_label_get_text(menu_label)) == "Образцы" &&
+							    startup.notifications_.size() == 1 && startup.panel_peer_ == peer_generation &&
+							    peer.session->frames.size() == sent && new_icon &&
+							    lv_color_eq(lv_obj_get_style_image_recolor_filtered(new_icon, LV_PART_MAIN),
+							    lv_color_hex(0x42dc86)),
+							    "live package changes the Desk entry, bottom menu and palette with the same peer and notification");
+							if(loaded)
+							{
+								check(startup.chat_row_pitch_ == 38 &&
+								    lv_obj_get_content_height(startup.chat_list_) == 342,
+								    "uploaded row and viewport dimensions replace the active density");
+								tap("chat-open0");
+								check(peer.session->frames.size() == sent + 1 && peer.session->frames.back() ==
+								    lvgl_cbor::DataValue(A{1, 16, O{{"profile", "desk"}, {"generation", desk_epoch},
+															   {"channel", "open"}, {"value", "opaque-1"}}}),
+								    "chat action survives live replacement and keeps its exact opaque ID");
+								tap("desk-tab-fonts");
+								check(startup.project_->status().displayed_screen == "fonts",
+								    "updated menu navigates in the uploaded project");
+								tap("fonts-tab-chats");
+								check(startup.project_->status().displayed_screen == "workbench",
+								    "profile reopens its uploaded entry");
+							}
+						}
+
+						write_part(49, 0, 37, part(0, 10));
+						request(13, {{"request", 5}, {"profile", "studio"}, {"generation", epoch}});
+						check(startup.panel_profile_ == "desk",
+						    "stale profile request cannot undo a successful selection");
+						request(13, {{"request", 6}, {"profile", "studio"}, {"generation", epoch + 1}});
+						request(14, {{"request", 7}, {"profile", "studio"}, {"generation", epoch},
+								{"channel", "notifications"}, {"offset", 0}, {"total", 1}, {"value", A{notification}}});
+						check(startup.notifications_.empty() && startup.notification_draft_.empty(),
+						    "late snapshot from first Studio activation is discarded");
+						tap("console-tab-chats");
+						const lvgl_cbor::DataValue announced(A{1, 15, O{
+																   {"request", 0}, {"ok", true}, {"error", ""},
+																   {"device", "nasdeck-native"},
+																   {"profile", "desk"}, {"revision", 2},
+																   {"theme", "dark"},
+																   {"generation", epoch + 3},
+																   {"profiles", A{"studio", "desk"}},
+																   {"channels", A{"notifications", "open", "trigger"}}
+															   }});
+						check(!peer.session->frames.empty() && peer.session->frames.back() == announced,
+						    "local selection announces the complete new Desk state to NaSeqMen");
+						request(13, {{"request", 10}, {"profile", "studio"}, {"generation", epoch + 3}});
+						peer.close();
+						startup.poll();
+						const auto *peer_online = startup.data_.read("panel.state", {std::string("online")});
+						check(peer_online && *peer_online == lvgl_cbor::DataValue(false) && startup.panel_peer_ == 0,
+						    "disconnect marks NaSeqMen offline independently of OBS");
+						startup.obs_command("console", error);
+						startup.poll();
 						auto *scale = startup.project_->find("console-common-scale-column");
 						bool empty_audio = scale && !lv_obj_is_visible(scale);
 						for(size_t index = 0; index < 6; ++index)

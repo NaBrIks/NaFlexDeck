@@ -105,7 +105,7 @@ namespace nasdeck
 				{"zero_position", value.zero_position}, {"zero_coordinate", value.zero_coordinate},
 				{"cold", lv_obj_has_state(object, LV_STATE_USER_1)},
 				{"warm", lv_obj_has_state(object, LV_STATE_USER_2)},
-				{"knob_color", lv_color_to_u32(lv_obj_get_style_bg_color(object, LV_PART_KNOB))},
+				{"knob_color", lv_color_to_u32(lv_obj_get_style_bg_color_filtered(object, LV_PART_KNOB))},
 				{"container_coords", coordinates(lv_obj_get_parent(object))},
 				{"parts", DataValue::Object{{"faders", lv_obj_is_visible(object)},
 					 {"meters", level &&lv_obj_is_visible(level)}, {"mute", mute &&lv_obj_is_visible(mute)},
@@ -310,9 +310,9 @@ namespace nasdeck
 							{"audio_observed", source && source->audio_observed},
 							{"visible", label && lv_obj_is_visible(label)},
 							{"palette", level ? DataValue(DataValue::Array{
-								lv_color_to_u32(lv_obj_get_style_bg_color(level, LV_PART_INDICATOR)),
-								lv_color_to_u32(lv_obj_get_style_bg_color(level, LV_PART_SELECTED)),
-								lv_color_to_u32(lv_obj_get_style_bg_color(level,
+								lv_color_to_u32(lv_obj_get_style_bg_color_filtered(level, LV_PART_INDICATOR)),
+								lv_color_to_u32(lv_obj_get_style_bg_color_filtered(level, LV_PART_SELECTED)),
+								lv_color_to_u32(lv_obj_get_style_bg_color_filtered(level,
 								LV_PART_KNOB))}) : DataValue(nullptr)}});
 
 				rows.emplace_back(DataValue::Object{{"row", index}, {"name", label ? lv_label_get_text(label) : ""},

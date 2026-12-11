@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Oleg Kozhevnikov
 #include "audio_meter_widget.hpp"
+#include "ui/palette.generated.hpp"
 #include "audio_meter.hpp"
 #include "lvgl_cbor/widget_execution.hpp"
 
@@ -168,9 +169,11 @@ namespace nasdeck
 			const auto selector = static_cast<lv_style_selector_t>(part) |
 			    static_cast<lv_style_selector_t>(lv_obj_get_state(object));
 			if(lv_obj_has_style_prop(object, selector, LV_STYLE_BG_COLOR))
-				return lv_obj_get_style_bg_color(object, part);
+				return lv_obj_get_style_bg_color_filtered(object, part);
 
-			return lv_color_hex(fallback);
+			lv_style_value_t color{};
+			color.color = lv_color_hex(fallback);
+			return lv_obj_style_apply_color_filter(object, part, color).color;
 		}
 
 		void rectangle(lv_layer_t *layer, lv_area_t area, lv_color_t color)
@@ -325,10 +328,10 @@ namespace nasdeck
 		void draw_channel(lv_obj_t *object, lv_layer_t *layer, const lv_area_t &area,
 		    const AudioMeterValue &value, bool vertical)
 		{
-			const auto background = paint(object, LV_PART_MAIN, 0x131e29);
-			const std::array<lv_color_t, 3> colors{{paint(object, LV_PART_INDICATOR, 0x2ecb45),
-				paint(object, LV_PART_SELECTED, 0xe1c43b),
-				paint(object, LV_PART_KNOB, 0xe54142)}};
+			const auto background = paint(object, LV_PART_MAIN, palette_tokens::canvas);
+			const std::array<lv_color_t, 3> colors{{paint(object, LV_PART_INDICATOR, palette_tokens::signalGood),
+				paint(object, LV_PART_SELECTED, palette_tokens::signalWarning),
+				paint(object, LV_PART_KNOB, palette_tokens::signalClip)}};
 			constexpr double boundaries[]{-60, -20, -9, 0};
 			for(size_t zone = 0; zone < colors.size(); ++zone)
 			{
@@ -341,7 +344,7 @@ namespace nasdeck
 
 			if(!value.valid) return;
 
-			const auto foreground = lv_obj_get_style_text_color(object, LV_PART_MAIN);
+			const auto foreground = lv_obj_get_style_text_color_filtered(object, LV_PART_MAIN);
 			const auto held_color = colors[value.peak_hold_db >= -9 ? 2 : value.peak_hold_db >= -20 ? 1 : 0];
 			marker(layer, area, vertical, value.peak_hold_db, held_color);
 			marker(layer, area, vertical, value.rms_db, background, 3);
@@ -362,7 +365,7 @@ namespace nasdeck
 			++data.draws;
 			auto *layer = lv_event_get_layer(event);
 			const auto layout = geometry(object, data);
-			const auto foreground = lv_obj_get_style_text_color(object, LV_PART_MAIN);
+			const auto foreground = lv_obj_get_style_text_color_filtered(object, LV_PART_MAIN);
 			const auto &bars = layout.bars;
 
 			if(bars.x2 < bars.x1 || bars.y2 < bars.y1) return;
@@ -484,8 +487,8 @@ namespace nasdeck
 					lv_style_set_pad_all(&result, 0);
 					lv_style_set_border_width(&result, 0);
 					lv_style_set_bg_opa(&result, LV_OPA_TRANSP);
-					lv_style_set_bg_color(&result, lv_color_hex(0x131e29));
-					lv_style_set_text_color(&result, lv_color_hex(0xc3cbd5));
+					lv_style_set_bg_color(&result, lv_color_hex(palette_tokens::canvas));
+					lv_style_set_text_color(&result, lv_color_hex(palette_tokens::meterTextFallback));
 					return result;
 				}();
 			lv_obj_add_style(object, &style, LV_PART_MAIN);

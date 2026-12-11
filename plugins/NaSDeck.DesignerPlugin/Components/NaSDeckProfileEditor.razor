@@ -1,0 +1,74 @@
+@using System.Text
+@using NaSDeck.Configuration
+
+<div class="catalog-toolbar" style="gap:8px;flex-wrap:wrap">
+    <button type="button" class="button secondary" @onclick="LoadSample">Загрузить шаблон</button>
+    <button type="button" class="button secondary" @onclick="ValidateJson">Проверить JSON</button>
+    <span role="status" style="font-size:12px">@Status</span>
+</div>
+
+<div style="padding:8px;display:flex;flex-direction:column;gap:8px" class="catalog-scroll">
+    <textarea @bind="RawJson" rows="6" placeholder="Вставьте JSON профиля NaSDeck…"
+              style="width:100%;font-family:monospace;font-size:12px;padding:6px"></textarea>
+
+    @if (Parsed is not null)
+    {
+        <table class="binding-catalog">
+            <thead>
+                <tr>
+                    <th>Кнопка</th>
+                    <th>Подпись</th>
+                    <th>Действие</th>
+                    <th>Параметр</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var entry in Parsed.Keys)
+                {
+                    <tr @key="entry.Key">
+                        <td><code>@entry.Key</code></td>
+                        <td>@entry.Value.Label</td>
+                        <td>@Actions.Describe(entry.Value).Name</td>
+                        <td><code>@(entry.Value.Executable ?? entry.Value.Scene ?? "—")</code></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</div>
+
+@code {
+    private string RawJson { get; set; } = string.Empty;
+    private Profile? Parsed;
+    private string Status { get; set; } = "Вставьте JSON профиля или загрузите шаблон.";
+
+    protected override void OnInitialized() => LoadSample();
+
+    private void LoadSample()
+    {
+        var sample = new Profile(
+            new Dictionary<string, Key>
+            {
+                ["rec"] = new("Запись", ObsAction: "record"),
+                ["scene-1"] = new("Сцена 1", ObsAction: "scene", Scene: "Main"),
+                ["term"] = new("Терминал", Executable: "wt.exe")
+            },
+            new ObsSettings("ws://127.0.0.1:4455", "Mic/Aux", "Desktop Audio"));
+        RawJson = Encoding.UTF8.GetString(sample.Serialize());
+        ValidateJson();
+    }
+
+    private void ValidateJson()
+    {
+        try
+        {
+            Parsed = Profile.Parse(Encoding.UTF8.GetBytes(RawJson));
+            Status = $"OK · кнопок: {Parsed.Keys.Count}" + (Parsed.Obs is { } obs ? $" · OBS: {obs.Address}" : "");
+        }
+        catch (Exception ex)
+        {
+            Parsed = null;
+            Status = "Ошибка: " + ex.Message;
+        }
+    }
+}

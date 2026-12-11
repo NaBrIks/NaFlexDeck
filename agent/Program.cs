@@ -20,8 +20,9 @@ var token = Environment.GetEnvironmentVariable("NASDECK_TOKEN");
 try
 {
     var projectFile = new FileInfo(args[1]);
-    if (projectFile.Length is < 1 or > 96 * 1024)
-        throw new InvalidDataException("Expected a CBOR project of 1 to 98304 bytes");
+    const int maxProjectBytes = 128 * 1024;
+    if (projectFile.Length is < 1 or > maxProjectBytes)
+        throw new InvalidDataException($"Expected a CBOR project of 1 to {maxProjectBytes} bytes");
     var project = File.ReadAllBytes(projectFile.FullName);
     var profile = Profile.Parse(File.ReadAllBytes(args[2]));
 

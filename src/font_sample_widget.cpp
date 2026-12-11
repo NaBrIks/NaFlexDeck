@@ -92,7 +92,7 @@ namespace nasdeck
 
 		void draw_bitmap(lv_obj_t *object, lv_layer_t *layer, const State &data, const lv_area_t &bounds)
 		{
-			const auto color = lv_obj_get_style_text_color(object, LV_PART_MAIN);
+			const auto color = lv_obj_get_style_text_color_filtered(object, LV_PART_MAIN);
 			const auto opacity = lv_obj_get_style_text_opa(object, LV_PART_MAIN);
 			const int scale = data.bitmap_scale;
 			int x = bounds.x1, y = bounds.y1;

@@ -11,8 +11,10 @@
 #endif
 
 #include <cbor.h>
+#include <algorithm>
 #include <cstring>
 #include <cstdio>
+#include <iterator>
 
 extern "C" { LV_FONT_DECLARE(obs_font_14); LV_FONT_DECLARE(obs_font_20); LV_FONT_DECLARE(obs_digits_32); }
 
@@ -56,9 +58,20 @@ namespace nasdeck
 			    cbor_value_advance_fixed(&item) != CborNoError ||
 			    !cbor_value_is_unsigned_integer(&item) ||
 			    cbor_value_get_int_checked(&item,
-			    &operation) != CborNoError || (operation != 1 && operation != 2 && operation != 7 && operation != 8) ||
+			    &operation) != CborNoError || (operation != 1 && operation != 2 && operation != 7 && operation != 8 &&
+			    (operation != 12 && operation != 13 && operation != 14 && operation != 17)) ||
 			    cbor_value_advance_fixed(&item) != CborNoError)
 				return false;
+
+			if(operation >= 12)
+			{
+				const auto *start = cbor_value_get_next_byte(&item);
+				if(!cbor_value_is_map(&item) || size > panel_message_bytes) return false;
+
+				// Decode the bounded map in the display task, including its exact end.
+				payload.assign(start, bytes + size);
+				return true;
+			}
 
 			if(operation == 7)
 			{
@@ -118,7 +131,7 @@ namespace nasdeck
 		options.websocket_tx_block_size = max_packet_bytes;
 		options.websocket_tx_blocks = 3;
 		// Three TX blocks and two RX buffers plus HTTP/metadata reservations.
-		options.buffer_memory.max_bytes = 512 * 1024;
+		options.buffer_memory.max_bytes = 1024 * 1024;
 #ifdef ESP_PLATFORM
 		options.buffer_memory.allocator = espIdfBufferAllocator(EspIdfMemoryPolicy::PreferPsram);
 #endif
@@ -193,7 +206,8 @@ namespace nasdeck
 
 		level(-1);
 		status("NaSDeck | Offline", true);
-		if(!begin_obs(error) || !begin_ui_state(error)) return false;
+		if(!begin_obs(error) || !begin_ui_state(error) || !begin_panel(error) || !begin_theme(error) ||
+		    !begin_settings(error)) return false;
 
 		if(!data_.add_source({"dock.network", DataSchema::text(128)}, error) ||
 		    !data_.add_source({"dock.ip", DataSchema::text(64)}, error) ||
@@ -205,17 +219,32 @@ namespace nasdeck
 		register_audio_meter(widgets_);
 		register_audio_fader(widgets_);
 		register_font_sample(widgets_);
+		project_resources_.assign(std::begin(resources), std::end(resources));
+		project_resources_.push_back({"panel-palette", "const lv_style_t *", &palette_.style()});
 		base_ = std::make_unique<ConstProjectSource>(bytes, length);
 		project_ = std::make_unique<ProjectService>(*base_, nullptr, ProjectPolicy{}, ProjectLimits{max_project_bytes},
-		        resources, sizeof(resources) / sizeof(resources[0]), &widgets_, std::vector<ProjectStorageInfo>{},
+		        project_resources_.data(), project_resources_.size(), &widgets_, std::vector<ProjectStorageInfo>{},
 		        &data_,
 		        ScreenViewport::Display);
 		if(!project_->begin(error)) return false;
 
+		const auto installed = project_->status();
+		panel_has_desk_ = installed.entry == "console" &&
+		    std::find(installed.screens.begin(), installed.screens.end(), "desk") != installed.screens.end();
+		if(panel_has_desk_ && panel_profile_ == "desk")
+		{
+			obs_page_ = ObsPage::Details;
+			if(obs_) obs_->page(obs_page_);
+		}
+
 		probe_ = std::make_unique<PanelProbe>(*project_, obs_);
 
 		ScreenReply result{};
-		if(project_->load_screen("", result)) return true;
+		if(project_->load_screen(panel_has_desk_ && panel_profile_ == "desk" ? "desk" : "", result))
+		{
+			update_obs_page(project_->status().displayed_screen);
+			return true;
+		}
 
 		error = result.error;
 		return false;
@@ -273,6 +302,8 @@ namespace nasdeck
 
 	void Dock::poll()
 	{
+		// Dispatch the gesture against the screen and source that produced it.
+		data_.flush();
 		poll_obs();
 		Command incoming;
 		uint64_t generation;
@@ -296,11 +327,16 @@ namespace nasdeck
 			status("NaSDeck | Offline", true);
 		}
 
+		poll_panel(generation, connected);
 		if(incoming.payload)
 		{
 			const auto &payload = *incoming.payload;
-			if(incoming.operation == 8)
+			if(incoming.operation >= 12)
+				panel_request(incoming.operation, payload, generation);
+			else if(incoming.operation == 8)
 				remote_obs(std::string(payload.begin(), payload.end()), generation);
+			else if(incoming.operation == 1 && panel_peer_ == generation)
+				(void)send(generation, DataValue::Array{1, 5, "Panel peer owns this session"});
 			else if(incoming.operation == 1)
 			{
 				ScreenReply result{};

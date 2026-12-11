@@ -100,6 +100,7 @@ namespace nasdeck
 		~ObsController();
 		bool start();
 		void stop();
+		void enable(bool enabled);
 		bool submit(ObsAction action, std::string target = {}, double value = 0, bool silence = false);
 		void page(ObsPage page);
 		ObsState snapshot() const;
@@ -117,6 +118,8 @@ namespace nasdeck
 		ObsPage page_{ObsPage::Console};
 		std::atomic<bool> stopping_{};
 		std::atomic<bool> running_{};
+		std::atomic<bool> enabled_{true};
+		std::atomic<bool> reconnect_{};
 		std::atomic<unsigned> displayed_meter_{};
 		struct Worker;
 		std::unique_ptr<Worker> worker_;

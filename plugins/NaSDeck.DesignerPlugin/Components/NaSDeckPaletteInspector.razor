@@ -1,0 +1,95 @@
+<div class="catalog-toolbar" style="gap:8px;flex-wrap:wrap">
+    <input type="search" placeholder="Фильтр ролей ($role)…" @bind="RoleFilter" @bind:event="oninput" style="min-width:140px;flex:1" />
+    <span>Ролей: @FilteredRoles.Count</span>
+</div>
+
+<div style="padding:8px;border-bottom:1px solid var(--border-color, rgba(127,127,127,0.25));display:flex;flex-direction:column;gap:6px">
+    <strong style="font-size:12px">Проверка контраста RGB565 по 4 темам</strong>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px">
+        <label>Текст:
+            <select @bind="FgRole">
+                @foreach (var r in Palette.Roles.Keys) { <option value="@("$" + r)">$@r</option> }
+            </select>
+        </label>
+        <label>Фон:
+            <select @bind="BgRole">
+                @foreach (var r in Palette.Roles.Keys) { <option value="@("$" + r)">$@r</option> }
+            </select>
+        </label>
+        <label>Нажатый:
+            <select @bind="PressedRole">
+                @foreach (var r in Palette.Roles.Keys) { <option value="@("$" + r)">$@r</option> }
+            </select>
+        </label>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px;font-size:12px">
+        @foreach (var s in ContrastReport.Schemes)
+        {
+            <div @key="s.Scheme" style="border:1px solid var(--border-color, rgba(127,127,127,0.3));border-radius:6px;padding:6px;background:@s.BackgroundHex;color:@s.ForegroundHex">
+                <div style="display:flex;justify-content:space-between;font-weight:600">
+                    <span>@s.Scheme</span>
+                    <span>@(s.NormalPass ? "OK" : "!") @s.NormalRatio:1</span>
+                </div>
+                @if (s.PressedRatio is { } pr)
+                {
+                    <div style="margin-top:3px;padding:2px 4px;border-radius:4px;background:@s.PressedBackgroundHex;font-size:11px">
+                        Нажат: @(s.PressedPass == true ? "OK" : "!") @pr:1
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+<div class="catalog-scroll">
+    <table class="binding-catalog">
+        <thead>
+            <tr>
+                <th>Роль</th>
+                <th>Токен CBOR</th>
+                @foreach (var scheme in Palette.Schemes)
+                {
+                    <th>@scheme</th>
+                }
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var pair in FilteredRoles)
+            {
+                <tr @key="pair.Key">
+                    <td><code>$@pair.Key</code></td>
+                    <td><code>0x@(NaSDeckPalette.ComputeRoleToken(pair.Key).ToString("x6"))</code></td>
+                    @foreach (var scheme in Palette.Schemes)
+                    {
+                        var hex = pair.Value.GetValueOrDefault(scheme, "#000000");
+                        <td>
+                            <span style="display:inline-flex;align-items:center;gap:4px">
+                                <span style="display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid rgba(127,127,127,0.45);background:@hex"></span>
+                                <code>@hex</code>
+                            </span>
+                        </td>
+                    }
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@code {
+    private readonly NaSDeckPalette Palette = NaSDeckDesignerPlugin.LoadDefaultPalette();
+    private string RoleFilter { get; set; } = string.Empty;
+    private string FgRole { get; set; } = "$text";
+    private string BgRole { get; set; } = "$control";
+    private string PressedRole { get; set; } = "$pressed";
+
+    private IReadOnlyList<KeyValuePair<string, IReadOnlyDictionary<string, string>>> FilteredRoles =>
+        string.IsNullOrWhiteSpace(RoleFilter)
+            ? Palette.Roles.ToArray()
+            : Palette.Roles.Where(r => r.Key.Contains(RoleFilter.TrimStart('$'), StringComparison.OrdinalIgnoreCase)).ToArray();
+
+    private PaletteContrastReport ContrastReport =>
+        Palette.EvaluateContrastAcrossSchemes(
+            Palette.Roles.ContainsKey(FgRole.TrimStart('$')) ? FgRole : "$" + Palette.Roles.Keys.First(),
+            Palette.Roles.ContainsKey(BgRole.TrimStart('$')) ? BgRole : "$" + Palette.Roles.Keys.First(),
+            Palette.Roles.ContainsKey(PressedRole.TrimStart('$')) ? PressedRole : null);
+}

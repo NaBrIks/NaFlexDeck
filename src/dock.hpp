@@ -12,12 +12,16 @@
 #include <optional>
 #include "obs.hpp"
 #include "gain_scale.hpp"
+#include "panel_palette.hpp"
+#include "chat_snapshot.hpp"
 
 namespace nasdeck
 {
 	class PanelProbe;
-	inline constexpr size_t max_project_bytes = 96 * 1024;
+	inline constexpr size_t max_project_bytes = 128 * 1024;
+	inline constexpr size_t max_project_package = max_project_bytes + 4096;
 	inline constexpr size_t max_packet_bytes = max_project_bytes + 128;
+	inline constexpr size_t panel_message_bytes = 4096;
 	inline constexpr uint16_t port = 8765;
 	inline constexpr size_t scene_control_count = 9;
 
@@ -32,6 +36,7 @@ namespace nasdeck
 		void handleRequest(NaWServer::Request *request, NaWServer::Response &response) override;
 
 	private:
+		friend class PanelSettings;
 		friend int verify_ui(Dock &, ObsController *);
 		struct Command
 		{
@@ -46,6 +51,11 @@ namespace nasdeck
 		void status(const std::string &message, bool offline);
 		bool begin_obs(std::string &error);
 		bool begin_ui_state(std::string &error);
+		bool begin_settings(std::string &error);
+		bool set_obs_enabled(bool enabled, std::string &error);
+		bool queue_screen(const std::string &name, std::string &error);
+		void update_obs_page(const std::string &name);
+		bool apply_project(const std::shared_ptr<const std::vector<uint8_t> > &, std::string &error);
 		bool add_local_state(const std::string &name, lvgl_cbor::DataSchema schema,
 		    lvgl_cbor::DataValue initial, std::string &error);
 		bool obs_command(const std::string &command, std::string &error);
@@ -53,6 +63,34 @@ namespace nasdeck
 		void update_gain_widgets(const ObsState &state);
 		void remote_obs(const std::string &command, uint64_t generation);
 		void poll_capture(uint64_t generation, bool connected);
+		bool begin_panel(std::string &error);
+		bool begin_theme(std::string &error);
+		bool select_theme(const std::string &name, std::string &error);
+		bool activate_panel(const std::string &profile, std::string &error);
+		void poll_panel(uint64_t generation, bool connected);
+		void panel_request(int operation, const std::vector<uint8_t> &bytes, uint64_t generation);
+		void panel_state(uint64_t generation, int64_t request, const std::string &error);
+		bool panel_event(const char *channel, const std::string &value, std::string &error);
+		void publish_panel(bool hold_rows);
+		static void chat_scroll_input(lv_event_t *event);
+		void notification_fragment(const lvgl_cbor::DataValue::Object &payload, std::string &error);
+		void clear_notifications();
+
+		std::string panel_device_, panel_profile_{"studio"}, pending_profile_;
+		std::array<std::string, 2> profile_entries_{{"console", "desk"}};
+		int64_t panel_epoch_{1};
+		uint64_t panel_peer_{};
+		uint64_t displayed_peer_{};
+		int64_t displayed_epoch_{};
+		bool panel_dirty_{true}, panel_has_desk_{};
+		ChatSnapshot notifications_, notification_draft_;
+		std::optional<ChatSnapshot> pending_notifications_;
+		std::optional<size_t> notification_total_;
+		lv_obj_t *chat_list_{};
+		size_t chat_first_{SIZE_MAX};
+		int32_t chat_row_pitch_{}, chat_row_gap_{};
+		int32_t chat_thumb_grab_{-1};
+		int32_t chat_thumb_drag_y_{};
 
 		const std::string authorization_;
 		std::mutex mutex_;
@@ -64,10 +102,14 @@ namespace nasdeck
 		uint32_t last_level_send_{};
 		lvgl_cbor::DataRegistry data_;
 		lvgl_cbor::WidgetRegistry widgets_;
+		PanelPalette palette_;
+		std::vector<lvgl_cbor::Resource> project_resources_;
+		std::shared_ptr<const std::vector<uint8_t> > active_package_;
 		std::unique_ptr<lvgl_cbor::ConstProjectSource> base_;
 		std::unique_ptr<lvgl_cbor::ProjectService> project_;
 		std::unique_ptr<PanelProbe> probe_;
 		ObsController *obs_{};
+		bool obs_enabled_{true};
 		ObsPage obs_page_{ObsPage::Console};
 		uint64_t stop_confirm_until_{}, obs_epoch_{};
 		uint32_t last_obs_publish_{};

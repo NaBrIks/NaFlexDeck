@@ -16,6 +16,8 @@ namespace nasdeck
 		{
 			if(data_.publish("dock.network", text, error) &&
 			    data_.publish("dock.ip", connected ? ip : "...", error) &&
+			    data_.publish("panel.manage_url",
+			    connected ? "http://" + ip + ":" + std::to_string(port) + "/manage" : "—", error) &&
 			    data_.publish("dock.network_online", connected, error))
 			{
 				network_text_ = text;

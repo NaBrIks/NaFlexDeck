@@ -110,24 +110,45 @@ namespace nasdeck
 		return true;
 	}
 
+	void Dock::update_obs_page(const std::string &name)
+	{
+		// Refresh container layouts after the new screen becomes active. A flex pass
+		// on an inactive screen may retain a width from before bound states were set.
+		const auto relayout = [](auto &&recurse, lv_obj_t *object) -> void {
+				if(lv_obj_get_style_layout(object, LV_PART_MAIN)) lv_obj_mark_layout_as_dirty(object);
+
+				for(uint32_t index = 0; index < lv_obj_get_child_count(object); ++index)
+					recurse(recurse, lv_obj_get_child(object, index));
+			};
+		auto *root = project_->root();
+		relayout(relayout, root);
+		lv_obj_update_layout(root);
+
+		obs_page_ = name == profile_entries_[0] ? ObsPage::Console : name == "audio" || project_->find("mixer-main") ?
+		    ObsPage::Audio : name == "fonts" ? ObsPage::Fonts : ObsPage::Details;
+		if(obs_) obs_->page(obs_page_);
+
+		stop_confirm_until_ = 0;
+		last_obs_publish_ = lv_tick_get() - 100;
+	}
+
+	bool Dock::queue_screen(const std::string &name, std::string &error)
+	{
+		const auto screens = project_->status().screens;
+		if(std::find(screens.begin(), screens.end(), name) == screens.end())
+		{
+			error = "Screen not in active project";
+			return false;
+		}
+
+		next_screen_ = name;
+		return true;
+	}
+
 	bool Dock::obs_command(const std::string &command, std::string &error)
 	{
 		if(command == "console" || command == "audio" || command == "details" || command == "fonts")
-		{
-			if(command == "console") obs_page_ = ObsPage::Console;
-
-			if(command == "audio") obs_page_ = ObsPage::Audio;
-
-			if(command == "details") obs_page_ = ObsPage::Details;
-
-			if(command == "fonts") obs_page_ = ObsPage::Fonts;
-
-			next_screen_ = command;
-			if(obs_) obs_->page(obs_page_);
-
-			stop_confirm_until_ = 0;
-			return true;
-		}
+			return queue_screen(command, error);
 
 		if(!obs_) { error = "Configure OBS"; return false; }
 
@@ -191,6 +212,15 @@ namespace nasdeck
 	{
 		const auto now = lv_tick_get();
 		if(now - last_obs_publish_ < 33 && next_screen_.empty()) return;
+
+		if(!next_screen_.empty())
+		{
+			ScreenReply result{};
+			if(!project_->load_screen(next_screen_, result)) obs_notice_ = result.error;
+			else update_obs_page(next_screen_);
+
+			next_screen_.clear();
+		}
 
 		last_obs_publish_ = now;
 		const auto state = obs_ ? obs_->display_snapshot() : ObsState{};
@@ -350,14 +380,6 @@ namespace nasdeck
 		publish_changed("obs.scenes", std::move(scenes));
 		publish_changed("obs.inputs", std::move(inputs));
 		data_.flush();
-		if(!next_screen_.empty())
-		{
-			ScreenReply result{};
-			if(!project_->load_screen(next_screen_, result)) obs_notice_ = result.error;
-
-			next_screen_.clear();
-			update_gain_widgets(state);
-		}
 	}
 
 	void Dock::update_gain_widgets(const ObsState &state)

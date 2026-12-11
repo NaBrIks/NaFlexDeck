@@ -42,7 +42,13 @@ target_sources(nasdeck_panel PRIVATE "${DOCK_ROOT}/src/audio_meter_widget.cpp")
 target_sources(nasdeck_panel PRIVATE "${DOCK_ROOT}/src/audio_fader_widget.cpp")
 target_sources(nasdeck_panel PRIVATE "${DOCK_ROOT}/src/font_sample_widget.cpp" "${font_data}")
 target_sources(nasdeck_panel PRIVATE "${DOCK_ROOT}/src/dock_ui_state.cpp" "${DOCK_ROOT}/src/dock_network.cpp")
-target_sources(nasdeck_panel PRIVATE "${DOCK_ROOT}/src/panel_probe.cpp")
+target_sources(nasdeck_panel PRIVATE
+    "${DOCK_ROOT}/src/panel_probe.cpp"
+    "${DOCK_ROOT}/src/dock_panel.cpp"
+    "${DOCK_ROOT}/src/dock_project.cpp"
+    "${DOCK_ROOT}/src/panel_palette.cpp"
+    "${DOCK_ROOT}/src/panel_settings.cpp"
+    "${DOCK_ROOT}/src/chat_snapshot.cpp")
 target_sources(nasdeck_panel PRIVATE "${DOCK_ROOT}/src/ui/fonts/obs_font_14.c" "${DOCK_ROOT}/src/ui/fonts/obs_font_20.c" "${DOCK_ROOT}/src/ui/fonts/obs_digits_32.c")
 include("${WEB_DIR}/cmake/NaWServerJson.cmake")
 nawserver_attach_json(nasdeck_panel bounded)

@@ -4,6 +4,7 @@
 #include "dock.hpp"
 #include "network.hpp"
 #include "panel_probe.hpp"
+#include "panel_settings.hpp"
 
 #include <NaWServer/backends/esp_idf_tcp.h>
 #include <NaWServer/http_server.h>
@@ -33,13 +34,13 @@ extern const uint8_t project_end[] asm ("_binary_project_cbor_end");
 
 namespace
 {
-	bool start_server(nasdeck::Dock &dock)
+	bool start_server(nasdeck::Dock &dock, nasdeck::PanelSettings &settings)
 	{
 		using namespace NaWServer;
 		static tcp::IdfTransport transport;
 		static TcpHttpBackend backend(transport, nasdeck::tcp_options("0.0.0.0", nasdeck::port));
-		static HandlerBase *const handlers[] = {&dock};
-		static HttpServer server(backend, handlers);
+		static HandlerBase *const handlers[] = {&dock, &settings};
+		static HttpServer server(backend, handlers, nasdeck::panel_http_limits());
 		const auto started = transport.start();
 		const auto result = started.status == tcp::Status::Ok ? server.begin() : HttpError::InvalidState;
 		if(result == HttpError::Ok)
@@ -65,6 +66,7 @@ extern "C" void app_main()
 	                          NASDECK_OBS_STOP_CONFIRMATION_MS});
 	const bool direct_obs = *NASDECK_OBS_ADDRESS;
 	static Dock dock(credentials.token, direct_obs ? &obs : nullptr);
+	static PanelSettings settings(dock);
 	std::string error;
 	if(!dock.begin(project_start, project_end - project_start, error))
 	{
@@ -91,13 +93,14 @@ extern "C" void app_main()
 		dock.network_status(network.online, network.ip, network.rssi);
 		if(!address.empty() && *credentials.token)
 		{
-			static const bool listening = start_server(dock);
+			static const bool listening = start_server(dock, settings);
 			if(listening)
 				ESP_LOGI("NaSDeck", "ws://%s:%u/ws", address.c_str(), port);
 		}
 
 		const auto network_done = esp_timer_get_time();
 		dock.poll();
+		settings.poll();
 		const auto dock_done = esp_timer_get_time();
 		lv_timer_handler();
 		const auto lvgl_done = esp_timer_get_time();

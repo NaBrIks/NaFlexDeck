@@ -17,4 +17,5 @@
 #define LV_USE_GRID 1
 #define LV_USE_FLEX 1
 #define LV_USE_SNAPSHOT 1
+#define LV_USE_COLOR_FILTER 1
 #endif

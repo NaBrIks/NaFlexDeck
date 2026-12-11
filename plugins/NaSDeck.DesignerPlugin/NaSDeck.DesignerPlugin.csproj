@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    <RootNamespace>NaSDeck.DesignerPlugin</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\configuration\NaSDeck.Configuration.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="NaCBORUI.Designer.Abstractions" Version="0.2.0" ExcludeAssets="runtime" />
+    <PackageReference Include="NaCBORUI.Codecs" Version="0.1.0" ExcludeAssets="runtime" />
+    <PackageReference Include="SPLA.Domain" Version="0.2.9" ExcludeAssets="runtime" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="11.0.0" ExcludeAssets="runtime" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\src\ui\palette.json" LogicalName="NaSDeck.DesignerPlugin.Assets.palette.json" />
+    <EmbeddedResource Include="..\..\src\ui\audio_fader.catalog.json" LogicalName="NaSDeck.DesignerPlugin.Assets.audio_fader.catalog.json" />
+    <EmbeddedResource Include="..\..\src\ui\audio_meter.catalog.json" LogicalName="NaSDeck.DesignerPlugin.Assets.audio_meter.catalog.json" />
+  </ItemGroup>
+</Project>

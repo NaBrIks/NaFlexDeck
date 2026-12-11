@@ -832,6 +832,17 @@ namespace nasdeck
 		std::lock_guard<std::mutex> lock(mutex_); return state_;
 	}
 
+	void ObsController::enable(bool enabled)
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		if(enabled_.exchange(enabled) == enabled) return;
+
+		commands_.clear();
+		state_ = {};
+		state_.error = enabled ? "Connecting" : "Disabled";
+		reconnect_ = true;
+	}
+
 	ObsState ObsController::display_snapshot()
 	{
 		std::lock_guard<std::mutex> lock(mutex_);
@@ -847,7 +858,7 @@ namespace nasdeck
 	bool ObsController::submit(ObsAction action, std::string target, double value, bool silence)
 	{
 		std::lock_guard<std::mutex> lock(mutex_);
-		if(!state_.ready || (state_.busy && action != ObsAction::Gain)) return false;
+		if(!enabled_ || !state_.ready || (state_.busy && action != ObsAction::Gain)) return false;
 
 		if(action == ObsAction::Gain)
 		{
@@ -940,6 +951,8 @@ namespace nasdeck
 #endif
 				++current.revision;
 				// Preserve a just-enqueued command until the socket owner takes it.
+				if(!enabled_ || reconnect_) return;
+
 				const bool queued = !commands_.empty();
 				state_ = current;
 				if(queued) { state_.busy = true; state_.pending = "Pending"; }
@@ -977,6 +990,20 @@ namespace nasdeck
 		unsigned backoff = 500;
 		while(!stopping_)
 		{
+			if(reconnect_.exchange(false))
+			{
+				session->close();
+				current.connected = current.ready = current.busy = false;
+				retry_at = 0;
+				backoff = 500;
+			}
+
+			if(!enabled_)
+			{
+				sleep_ms(50);
+				continue;
+			}
+
 			ObsPage page;
 			{ std::lock_guard<std::mutex> lock(mutex_); page = page_; }
 			if(!session->alive())
