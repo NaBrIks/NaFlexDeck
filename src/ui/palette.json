@@ -360,6 +360,12 @@
       "cream": "#e3f1df",
       "emerald": "#234133"
     },
+    "chatWorkingRow": {
+      "dark": "#1d354c",
+      "light": "#dcecf9",
+      "cream": "#dfeaf5",
+      "emerald": "#1b3446"
+    },
     "chatAttentionRow": {
       "dark": "#3b3327",
       "light": "#fff0d2",

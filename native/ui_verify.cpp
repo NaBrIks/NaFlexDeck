@@ -333,7 +333,7 @@ namespace naflexdeck
 		const auto studio_epoch = dock.panel_epoch_;
 		click("console-tab-chats");
 		check(dock.panel_profile_ == "desk" && dock.panel_epoch_ == studio_epoch + 1 &&
-		    find("chat-open9") && !find("record-start"), "Chats tab opens the dedicated Desk profile");
+		    find("chat-open8") && !find("record-start"), "Chats tab opens the dedicated Desk profile");
 		shell("desk");
 		capture("desk");
 		click("desk-tab-audio");
@@ -1641,20 +1641,26 @@ namespace naflexdeck
 								write_part(request_id, 0, count, std::move(rows));
 							};
 						write_rows(11, {notification, another, seen, busy});
-						check(startup.notifications_.size() == 3 && startup.notifications_.working() == 1 &&
+						check(startup.notifications_.size() == 4 && startup.notifications_.working() == 1 &&
 						    startup.data_.read("panel.rows", {size_t{0}, std::string{"id"}}) &&
 						    *startup.data_.read("panel.rows",
-						    {size_t{0}, std::string{"id"}}) == lvgl_cbor::DataValue("opaque-1"),
-						    "NaSeqMen snapshot publishes the exact stable notification ID");
+						    {size_t{0}, std::string{"id"}}) == lvgl_cbor::DataValue("opaque-1") &&
+						    startup.data_.read("panel.rows", {size_t{3}, std::string{"id"}}) &&
+						    *startup.data_.read("panel.rows",
+						    {size_t{3}, std::string{"id"}}) == lvgl_cbor::DataValue("opaque-3"),
+						    "NaSeqMen snapshot preserves Working chats in the list with stable IDs");
 						lv_obj_update_layout(startup.project_->root());
 						auto *ready_icon = startup.project_->find("chat-source0");
 						auto *attention_icon = startup.project_->find("chat-source1");
 						auto *read_icon = startup.project_->find("chat-source2");
+						auto *working_row_icon = startup.project_->find("chat-source3");
 						auto *working_icon = startup.project_->find("chat-busy0");
-						check(ready_icon && attention_icon && read_icon && working_icon &&
-						    lv_obj_is_visible(ready_icon) && lv_obj_is_visible(working_icon) &&
+						check(ready_icon && attention_icon && read_icon && working_row_icon && working_icon &&
+						    lv_obj_is_visible(ready_icon) && lv_obj_is_visible(working_row_icon) &&
+						    lv_obj_is_visible(working_icon) &&
 						    lv_image_get_src(ready_icon) != lv_image_get_src(attention_icon) &&
 						    lv_image_get_src(attention_icon) == lv_image_get_src(read_icon) &&
+						    lv_image_get_src(working_icon) == lv_image_get_src(working_row_icon) &&
 						    lv_image_get_src(working_icon) != lv_image_get_src(ready_icon) &&
 						    lv_image_get_src(working_icon) != lv_image_get_src(attention_icon) &&
 						    lv_color_eq(lv_obj_get_style_image_recolor_filtered(ready_icon, LV_PART_MAIN),
@@ -1663,9 +1669,11 @@ namespace naflexdeck
 						    lv_color_hex(0xffc15f)) &&
 						    lv_color_eq(lv_obj_get_style_image_recolor_filtered(read_icon, LV_PART_MAIN),
 						    lv_color_hex(0xa8b7c6)) &&
+						    lv_color_eq(lv_obj_get_style_image_recolor_filtered(working_row_icon, LV_PART_MAIN),
+						    lv_color_hex(0x73c3f4)) &&
 						    lv_color_eq(lv_obj_get_style_image_recolor_filtered(working_icon, LV_PART_MAIN),
 						    lv_color_hex(0x73c3f4)),
-						    "source icons distinguish three providers and show the four chat states");
+						    "source icons distinguish three providers and show all four chat states");
 						capture("desk-notifications", startup.project_->root());
 						auto theme_reply = [&](int request_id, const char *scheme, bool ok) {
 								if(peer.session->frames.empty()) return false;
@@ -1689,13 +1697,14 @@ namespace naflexdeck
 						struct ThemeProof
 						{
 							const char *name;
-							uint32_t canvas, chat_ready, chat_working, chat_attention, chat_read, focus;
+							uint32_t canvas, chat_ready, chat_working, chat_attention, chat_read, chat_working_row,
+							    focus;
 						};
 						const ThemeProof schemes[] = {
-							{"light", 0xf5f7fa, 0x0b7334, 0x155b8d, 0x965000, 0x536679, 0x235a91},
-							{"cream", 0xfdfbf7, 0x116c35, 0x205b84, 0x934a00, 0x675a4b, 0x87520e},
-							{"emerald", 0x0f1714, 0x3ad77c, 0x78c2f1, 0xffc16b, 0xafc7bb, 0x53c98e},
-							{"dark", 0x131e29, 0x32d17b, 0x73c3f4, 0xffc15f, 0xa8b7c6, 0xa6cce9}
+							{"light", 0xf5f7fa, 0x0b7334, 0x155b8d, 0x965000, 0x536679, 0xdcecf9, 0x235a91},
+							{"cream", 0xfdfbf7, 0x116c35, 0x205b84, 0x934a00, 0x675a4b, 0xdfeaf5, 0x87520e},
+							{"emerald", 0x0f1714, 0x3ad77c, 0x78c2f1, 0xffc16b, 0xafc7bb, 0x1b3446, 0x53c98e},
+							{"dark", 0x131e29, 0x32d17b, 0x73c3f4, 0xffc15f, 0xa8b7c6, 0x1d354c, 0xa6cce9}
 						};
 						const auto contrast = [](lv_color_t foreground, lv_color_t background) {
 								const auto luminance = [](lv_color_t color) {
@@ -1718,7 +1727,7 @@ namespace naflexdeck
 							request(17, {{"request", theme_request}, {"theme", scheme.name}});
 							lv_obj_update_layout(lv_screen_active());
 							check(theme_reply(theme_request++, scheme.name, true) &&
-							    desk_screen == startup.project_->root() && startup.notifications_.size() == 3 &&
+							    desk_screen == startup.project_->root() && startup.notifications_.size() == 4 &&
 							    lv_color_eq(lv_obj_get_style_bg_color_filtered(desk_screen, LV_PART_MAIN),
 							    lv_color_hex(scheme.canvas)),
 							    (std::string("theme reply and same live screen: ") + scheme.name).c_str());
@@ -1729,6 +1738,7 @@ namespace naflexdeck
 								};
 							check(icon_color(ready_icon, scheme.chat_ready) &&
 							    icon_color(working_icon, scheme.chat_working) &&
+							    icon_color(working_row_icon, scheme.chat_working) &&
 							    icon_color(attention_icon, scheme.chat_attention) &&
 							    icon_color(read_icon, scheme.chat_read),
 							    (std::string("theme role colors: ") + scheme.name).c_str());
@@ -1741,56 +1751,70 @@ namespace naflexdeck
 								};
 							auto *fresh = node("chat-open0");
 							auto *question = node("chat-attention-mark1");
+							auto *working_row = node("chat-open3");
+							auto *working_mark = node("chat-attention-mark3");
 							const auto area = [&](const char *id) {
 									lv_area_t result{};
 									lv_obj_get_coords(node(id), &result);
 									return result;
 								};
-							check(lv_obj_get_style_border_width(fresh, LV_PART_MAIN) == 3 &&
+							lv_area_t row0_content{};
+							lv_obj_get_content_coords(fresh, &row0_content);
+							const auto age0_area = area("chat-age0");
+							check(lv_area_get_height(&row0_content) <= 32 && lv_obj_get_height(fresh) == 32 &&
+							    lv_obj_get_style_border_width(fresh, LV_PART_MAIN) == 3 &&
 							    lv_obj_get_style_image_opa(question, LV_PART_MAIN) == LV_OPA_COVER &&
+							    lv_obj_get_style_image_opa(working_mark, LV_PART_MAIN) == LV_OPA_COVER &&
+							    lv_image_get_src(question) != lv_image_get_src(working_mark) &&
+							    icon_color(working_mark, scheme.chat_working) &&
+							    lv_color_eq(lv_obj_get_style_bg_color_filtered(working_row, LV_PART_MAIN),
+							    lv_color_hex(scheme.chat_working_row)) &&
 							    lv_obj_get_style_image_opa(node("chat-attention-mark0"),
 							    LV_PART_MAIN) == LV_OPA_TRANSP &&
+							    lv_obj_get_style_image_opa(node("chat-attention-mark2"),
+							    LV_PART_MAIN) == LV_OPA_TRANSP &&
 							    lv_obj_get_style_border_width(node("chat-open1"), LV_PART_MAIN) == 0 &&
+							    lv_obj_get_style_border_width(working_row, LV_PART_MAIN) == 0 &&
+							    !node("chat-state0") &&
 							    area("chat-title0").x1 == area("chat-title1").x1 &&
 							    area("chat-title1").x1 == area("chat-title2").x1 &&
-							    area("chat-source0").x1 == area("chat-source1").x1,
-							    (std::string("fixed status shapes and title positions: ") + scheme.name).c_str());
-							auto *model = node("chat-model0");
-							auto *effort = node("chat-effort0");
-							const auto title_area = area("chat-title0");
-							const auto model_area = area("chat-model0");
-							const auto effort_area = area("chat-effort0");
-							check(std::string(lv_label_get_text(model)) == "gpt-6.2-astra" &&
-							    std::string(lv_label_get_text(effort)) == "xhigh" &&
-							    std::string(lv_label_get_text(node("chat-model1"))) == "gpt-6.2-sol" &&
-							    std::string(lv_label_get_text(node("chat-effort1"))) == "medium" &&
-							    !*lv_label_get_text(node("chat-model2")) && !*lv_label_get_text(node("chat-effort2")) &&
-							    title_area.x2 < model_area.x1 && model_area.x2 < effort_area.x1 &&
-							    model_area.x1 == area("chat-model1").x1 &&
-							    effort_area.x1 == area("chat-effort1").x1 &&
-							    lv_obj_get_style_text_align(model, LV_PART_MAIN) == LV_TEXT_ALIGN_LEFT &&
-							    lv_obj_get_style_text_align(node("chat-model1"), LV_PART_MAIN) == LV_TEXT_ALIGN_LEFT &&
-							    lv_obj_get_style_text_align(effort, LV_PART_MAIN) == LV_TEXT_ALIGN_LEFT &&
-							    lv_obj_get_style_pad_left(model,
-							    LV_PART_MAIN) == lv_obj_get_style_pad_left(node("chat-model1"), LV_PART_MAIN) &&
-							    lv_obj_get_style_text_font(model, LV_PART_MAIN) == &obs_font_14 &&
-							    lv_obj_get_style_text_font(effort, LV_PART_MAIN) == &obs_font_14,
-							    (std::string("model and effort stay in fixed monospaced columns: ") +
+							    area("chat-title2").x1 == area("chat-title3").x1 &&
+							    area("chat-source0").x1 == area("chat-source1").x1 &&
+							    age0_area.x2 == row0_content.x2,
+							    (std::string("compact status shapes, alignments and no state labels: ") +
 							    scheme.name).c_str());
-							lv_area_t full_row{}, full_title{};
-							lv_obj_get_content_coords(node("chat-open2"), &full_row);
+							auto *meta0 = node("chat-meta0");
+							auto *meta1 = node("chat-meta1");
+							auto *meta2 = node("chat-meta2");
+							auto *age0 = node("chat-age0");
+							const auto title_area = area("chat-title0");
+							const auto meta_area = area("chat-meta0");
+							check(std::string(lv_label_get_text(meta0)) == "gpt-6.2-astra xhigh" &&
+							    std::string(lv_label_get_text(meta1)) == "gpt-6.2-sol medium" &&
+							    !*lv_label_get_text(meta2) && !*lv_label_get_text(age0) &&
+							    title_area.x2 <= meta_area.x1 && meta_area.x2 <= age0_area.x1 &&
+							    lv_obj_get_style_text_font(meta0, LV_PART_MAIN) == &obs_font_14 &&
+							    lv_obj_get_style_text_font(age0, LV_PART_MAIN) == &obs_font_14,
+							    (std::string("compact metadata sits in a single row before right age: ") +
+							    scheme.name).c_str());
+							lv_area_t full_title{}, age2_area{};
 							lv_obj_get_coords(node("chat-title2"), &full_title);
-							check(lv_area_get_width(&model_area) == 116 && lv_area_get_width(&effort_area) == 60 &&
-							    full_title.x1 == title_area.x1 && full_title.x2 == full_row.x2 &&
-							    lv_area_get_width(&full_title) - lv_area_get_width(&title_area) == 186,
-							    (std::string("empty metadata returns the complete right-hand width to the title: ") +
+							lv_obj_get_coords(node("chat-age2"), &age2_area);
+							check(lv_area_get_width(&meta_area) > 100 &&
+							    lv_obj_get_width(meta2) == 0 &&
+							    full_title.x1 == title_area.x1 &&
+							    full_title.x2 > meta_area.x1 &&
+							    full_title.x2 < age2_area.x1,
+							    (std::string("empty metadata collapses and returns width to the title: ") +
 							    scheme.name).c_str());
 							double worst_text = 100, worst_mark = 100;
-							for(int index = 0; index < 3; ++index)
+							for(int index = 0; index < 4; ++index)
 							{
 								const auto suffix = std::to_string(index);
 								auto *row = node(("chat-open" + suffix).c_str());
 								auto *title = node(("chat-title" + suffix).c_str());
+								auto *meta_lbl = node(("chat-meta" + suffix).c_str());
+								auto *age_lbl = node(("chat-age" + suffix).c_str());
 								for(bool pressed : {false, true})
 								{
 									lv_obj_set_state(row, LV_STATE_PRESSED, pressed);
@@ -1798,14 +1822,18 @@ namespace naflexdeck
 									worst_text = std::min(worst_text,
 									        contrast(lv_obj_get_style_text_color_filtered(title, LV_PART_MAIN),
 									        background));
+									worst_text = std::min(worst_text,
+									        contrast(lv_obj_get_style_text_color_filtered(meta_lbl, LV_PART_MAIN),
+									        background));
+									worst_text = std::min(worst_text,
+									        contrast(lv_obj_get_style_text_color_filtered(age_lbl, LV_PART_MAIN),
+									        background));
 									const auto accent = index == 0 ? lv_obj_get_style_border_color_filtered(fresh,
 									        LV_PART_MAIN) :
 									    index == 1 ? lv_obj_get_style_image_recolor_filtered(question, LV_PART_MAIN) :
-									    lv_obj_get_style_image_recolor_filtered(read_icon, LV_PART_MAIN);
+									    index == 2 ? lv_obj_get_style_image_recolor_filtered(read_icon, LV_PART_MAIN) :
+									    lv_obj_get_style_image_recolor_filtered(working_mark, LV_PART_MAIN);
 									worst_mark = std::min(worst_mark, contrast(accent, background));
-									worst_text = std::min(worst_text,
-									        contrast(lv_obj_get_style_text_color_filtered(model,
-									        LV_PART_MAIN), background));
 								}
 								lv_obj_remove_state(row, LV_STATE_PRESSED);
 							}
@@ -1814,7 +1842,7 @@ namespace naflexdeck
 							std::printf("RGB565 %s: text %.2f:1, status marks %.2f:1\n", scheme.name, worst_text,
 							    worst_mark);
 							check(worst_text >= 4.5 && worst_mark >= 3.,
-							    "RGB565 chat contrast across row and pressed backgrounds");
+							    "RGB565 chat contrast across all four states and pressed backgrounds");
 							capture((std::string("theme-") + scheme.name).c_str(), startup.project_->root());
 						}
 						if(focus_tab) lv_obj_remove_state(focus_tab, LV_STATE_FOCUS_KEY);
@@ -1849,7 +1877,7 @@ namespace naflexdeck
 							check(visible_id && *visible_id == lvgl_cbor::DataValue("opaque-1") &&
 							    startup.pending_notifications_ &&
 							    std::string_view((*startup.pending_notifications_)[0].id) == "opaque-2",
-							    "pressed row retains its visible identity while new snapshot reorders identical titles");
+							    "pressed row retains its visible identity while new snapshot reorders");
 							press(LV_INDEV_STATE_RELEASED);
 							startup.poll();
 							const auto event = [&](const char *channel, const char *value) {
@@ -1879,16 +1907,20 @@ namespace naflexdeck
 							auto *marker = startup.project_->find("chat-source0");
 							auto *hint = startup.project_->find("chat-tasks-hint");
 							check(unread && *unread == lvgl_cbor::DataValue(0) && available &&
-							    *available == lvgl_cbor::DataValue(1)
+							    *available == lvgl_cbor::DataValue(2)
 							    && marker && lv_obj_is_visible(marker) &&
 							    lv_color_eq(lv_obj_get_style_image_recolor_filtered(marker, LV_PART_MAIN),
 							    lv_color_hex(0xa8b7c6)) &&
 							    hint && !lv_obj_is_visible(hint),
-							    "host-confirmed read turns the source icon gray and keeps the finished chat available");
+							    "host-confirmed read turns icon gray and keeps read and working chats");
 							tap("chat-open0");
 							check(!peer.session->frames.empty() && peer.session->frames.back() == event("open",
 							    "opaque-1"),
 							    "a read chat reopens by its stable ID");
+							tap("chat-open1");
+							check(!peer.session->frames.empty() && peer.session->frames.back() == event("open",
+							    "opaque-3"),
+							    "tapping a Working chat row opens it by its stable ID");
 							tap("desk-tab-settings");
 							lv_obj_update_layout(startup.project_->root());
 							bool theme_choices_fit = true;
@@ -1933,30 +1965,136 @@ namespace naflexdeck
 						}
 
 						write_rows(3, {notification, notification});
-						check(startup.notifications_.size() == 1,
+						check(startup.notifications_.size() == 2,
 						    "duplicate notification IDs preserve the previous snapshot");
 						auto invalid = notification;
 						invalid["source"] = "unknown";
 						write_rows(15, {invalid});
 						invalid.erase("source");
 						write_rows(16, {invalid});
-						check(startup.notifications_.size() == 1 && startup.notifications_[0].state == ChatState::Read,
+						check(startup.notifications_.size() == 2 && startup.notifications_[0].state == ChatState::Read,
 						    "unknown and missing notification sources preserve the previous snapshot");
 						request(13, {{"request", 13}, {"profile", "desk"}, {"generation", desk_epoch}});
 						check(startup.project_->status().displayed_screen == "desk" &&
 						    startup.panel_epoch_ == desk_epoch &&
-						    startup.notifications_.size() == 1,
+						    startup.notifications_.size() == 2,
 						    "remote reselect from Info returns to Chats and preserves read state");
 						auto missing_model = notification;
 						missing_model.erase("model");
 						write_rows(61, {missing_model});
-						check(theme_reply(61, "dark", false) && startup.notifications_.size() == 1,
+						check(theme_reply(61, "dark", false) && startup.notifications_.size() == 2,
 						    "OP14 revision 2 rejects a missing model");
 						auto invalid_effort = notification;
 						invalid_effort["reasoningEffort"] = std::string(chat_effort_bytes + 1, 'x');
 						write_rows(62, {invalid_effort});
-						check(theme_reply(62, "dark", false) && startup.notifications_.size() == 1,
+						check(theme_reply(62, "dark", false) && startup.notifications_.size() == 2,
 						    "OP14 revision 2 rejects overlong effort without replacing the list");
+						auto bad_seven = notification;
+						bad_seven["context"] = "esp32";
+						write_rows(65, {bad_seven});
+						check(theme_reply(65, "dark", false) && startup.notifications_.size() == 2,
+						    "OP14 rejects partial 7-field details payload");
+						auto bad_unknown = notification;
+						bad_unknown["context"] = "esp32";
+						bad_unknown["extra"] = "bad";
+						write_rows(68, {bad_unknown});
+						check(theme_reply(68, "dark", false) && startup.notifications_.size() == 2,
+						    "OP14 rejects 8-field payload with unknown key");
+						auto bad_context = notification;
+						bad_context["context"] = std::string(chat_context_bytes + 1, 'c');
+						bad_context["detail"] = "5m";
+						write_rows(69, {bad_context});
+						check(theme_reply(69, "dark", false) && startup.notifications_.size() == 2,
+						    "OP14 rejects overlong context");
+						auto bad_detail = notification;
+						bad_detail["context"] = "esp32";
+						bad_detail["detail"] = std::string(chat_detail_bytes + 1, 'd');
+						write_rows(70, {bad_detail});
+						check(theme_reply(70, "dark", false) && startup.notifications_.size() == 2,
+						    "OP14 rejects overlong detail");
+
+						const O detailed_working{{"id", "det-work"}, {"title", "Сборка прошивки"},
+							{"state", "working"}, {"source", "codex"}, {"model", "gpt-6.3-astra"},
+							{"reasoningEffort", "high"}, {"context", "Git.idea-box · master"},
+							{"detail", "bg · #3060 · 14m"}};
+						const O detailed_pinned{{"id", "det-pin"}, {"title", "ПЕРЕЕЗД!"},
+							{"state", "read"}, {"source", "antigravity"}, {"model", ""},
+							{"reasoningEffort", "plan"}, {"context", "Git.Fabrica_2024 · master"},
+							{"detail", "\xE2\x98\x85 · stop · 5d"}};
+						const O detailed_long_ctx{{"id", "det-long"}, {"title", "Длинный контекст"},
+							{"state", "attention"}, {"source", "claude"}, {"model", "claude-4.6"},
+							{"reasoningEffort", "high"},
+							{"context", std::string(53, 'x') + " · feature"},
+							{"detail", "bg · #3060 · now"}};
+						write_rows(71, {detailed_working, detailed_pinned, detailed_long_ctx});
+						lv_obj_update_layout(startup.project_->root());
+						auto *row0 = startup.project_->find("chat-open0");
+						auto *meta0 = startup.project_->find("chat-meta0");
+						auto *meta1 = startup.project_->find("chat-meta1");
+						auto *meta2 = startup.project_->find("chat-meta2");
+						auto *age0 = startup.project_->find("chat-age0");
+						auto *age1 = startup.project_->find("chat-age1");
+						auto *age2 = startup.project_->find("chat-age2");
+						auto *mode_btn = startup.project_->find("chat-mode-toggle");
+						auto *title_count = startup.project_->find("chat-tasks-title");
+						const auto *ext_flag = startup.data_.read("panel.state", {std::string("extended")});
+						check(theme_reply(71, "dark", true) && startup.notifications_.size() == 3 &&
+						    startup.notifications_.working() == 1 && row0 && meta0 && meta1 && meta2 &&
+						    age0 && age1 && age2 && mode_btn && title_count && ext_flag &&
+						    *ext_flag == lvgl_cbor::DataValue(false) &&
+						    !lv_obj_has_state(mode_btn, LV_STATE_CHECKED) &&
+						    lv_obj_get_height(row0) == 32 &&
+						    std::string(lv_label_get_text(title_count)) == "Чаты 3" &&
+						    std::string(lv_label_get_text(meta0)) == "Git.idea-box · gpt-6.3-astra high" &&
+						    std::string(lv_label_get_text(meta1)) == "Git.Fabrica_2024 · plan" &&
+						    std::string(lv_label_get_text(meta2)).find("... · claude-4.6 high") !=
+						    std::string::npos &&
+						    std::string(lv_label_get_text(age0)) == "14m" &&
+						    std::string(lv_label_get_text(age1)) == "5d" &&
+						    std::string(lv_label_get_text(age2)) == "now",
+						    "compact mode separates project without branch, model/effort, and right age without #NNN");
+						capture("desk-compact-details", startup.project_->root());
+						lv_area_t title0_area{}, meta0_area{}, age0_area{};
+						lv_obj_get_coords(startup.project_->find("chat-title0"), &title0_area);
+						lv_obj_get_coords(meta0, &meta0_area);
+						lv_obj_get_coords(age0, &age0_area);
+						check(title0_area.x2 <= meta0_area.x1 && meta0_area.x2 <= age0_area.x1 &&
+						    meta0_area.y1 >= title0_area.y1 && age0_area.y1 >= title0_area.y1,
+						    "compact title, meta and age align in one horizontal row");
+
+						tap("chat-mode-toggle");
+						lv_obj_update_layout(startup.project_->root());
+						ext_flag = startup.data_.read("panel.state", {std::string("extended")});
+						check(ext_flag && *ext_flag == lvgl_cbor::DataValue(true) &&
+						    lv_obj_has_state(mode_btn, LV_STATE_CHECKED) &&
+						    lv_obj_get_height(row0) == 46 &&
+						    std::string(lv_label_get_text(meta0)) ==
+						    "Git.idea-box · master · bg · gpt-6.3-astra high" &&
+						    std::string(lv_label_get_text(meta1)) == "Git.Fabrica_2024 · master · * · stop · plan" &&
+						    std::string(lv_label_get_text(meta2)).find("... · bg · claude-4.6 high") !=
+						    std::string::npos &&
+						    std::string(lv_label_get_text(meta0)).find("#3060") == std::string::npos &&
+						    std::string(lv_label_get_text(age0)) == "14m" &&
+						    std::string(lv_label_get_text(age1)) == "5d" &&
+						    std::string(lv_label_get_text(age2)) == "now",
+						    "extended mode toggle shows full context, star/bg/stop flags, and suppresses #NNN");
+						lv_obj_get_coords(startup.project_->find("chat-title0"), &title0_area);
+						lv_obj_get_coords(meta0, &meta0_area);
+						lv_obj_get_coords(age0, &age0_area);
+						check(title0_area.x2 <= age0_area.x1 && age0_area.y2 <= title0_area.y2 + 2 &&
+						    meta0_area.y1 >= title0_area.y2,
+						    "extended mode places age on track 0 and full details on track 1");
+						capture("desk-extended-details", startup.project_->root());
+
+						tap("chat-mode-toggle");
+						lv_obj_update_layout(startup.project_->root());
+						ext_flag = startup.data_.read("panel.state", {std::string("extended")});
+						check(ext_flag && *ext_flag == lvgl_cbor::DataValue(false) &&
+						    !lv_obj_has_state(mode_btn, LV_STATE_CHECKED) &&
+						    lv_obj_get_height(row0) == 32 &&
+						    std::string(lv_label_get_text(meta0)) == "Git.idea-box · gpt-6.3-astra high",
+						    "toggling mode button again restores compact 32px layout");
+
 						A longest;
 						for(size_t index = 0; index < chat_chunk_rows; ++index)
 						{
@@ -1965,11 +2103,13 @@ namespace naflexdeck
 							row["title"] = std::string(chat_text_bytes, 't');
 							row["model"] = std::string(chat_model_bytes, 'm');
 							row["reasoningEffort"] = std::string(chat_effort_bytes, 'e');
+							row["context"] = std::string(chat_context_bytes, 'c');
+							row["detail"] = std::string(chat_detail_bytes, 'd');
 							longest.emplace_back(std::move(row));
 						}
 						write_rows(63, longest);
 						check(theme_reply(63, "dark", true) && startup.notifications_.size() == chat_chunk_rows,
-						    "a complete worst-case OP14 batch fits the revision 2 frame budget");
+						    "a complete worst-case 8-field OP14 batch fits the revision 2 frame budget");
 						write_rows(64, {seen});
 						A long_list;
 						for(int index = 0; index < 37; ++index)
@@ -2003,10 +2143,10 @@ namespace naflexdeck
 						    "three accepted chunks still do not expose partial state");
 						write_part(47, 30, 37, part(30, 37));
 						const auto *global_ready = startup.data_.read("panel.state", {std::string("ready")});
-						check(theme_reply(47, "dark", true) && startup.notifications_.size() == 35 &&
+						check(theme_reply(47, "dark", true) && startup.notifications_.size() == 37 &&
 						    startup.notifications_.working() == 2 && global_ready &&
 						    *global_ready == lvgl_cbor::DataValue(14),
-						    "final fragment publishes all chat counts and rows");
+						    "final fragment publishes all chat counts and rows including Working");
 						auto *list = startup.project_->find("chat-tasks-list");
 						if(check(list && lv_obj_get_scroll_bottom(list) > 2 * lv_obj_get_content_height(list),
 						    "long list has a continuous swipe range"))
@@ -2059,27 +2199,28 @@ namespace naflexdeck
 								for(const char *theme : {"light", "cream", "emerald", "dark"})
 								{
 									std::string theme_error;
-									check(startup.select_theme(theme, theme_error), "select theme for ten-row layout");
+									check(startup.select_theme(theme, theme_error),
+									    "select theme for ten-row compact layout");
 									lv_obj_update_layout(list);
 									lv_area_t visible{};
 									lv_obj_get_content_coords(list, &visible);
-									auto complete = [&](lv_obj_t *row) {
+									auto complete = [&](lv_obj_t *row, int32_t expected_height) {
 											if(!row || !lv_obj_is_visible(row)) return false;
 
 											lv_area_t area{};
 											lv_obj_get_coords(row, &area);
 											return area.y1 >= visible.y1 && area.y2 <= visible.y2 &&
-											       lv_area_get_height(&area) == 32;
+											       lv_area_get_height(&area) == expected_height;
 										};
 									bool ten_visible = page == 340;
 									for(size_t index = 0; index < 10; ++index)
-										ten_visible = ten_visible && complete(row_at(index));
+										ten_visible = ten_visible && complete(row_at(index), 32);
 
 									check(ten_visible && row_at(10) && !lv_obj_is_visible(row_at(10)),
-									    (std::string("ten complete chats and no clipped eleventh row: ") +
+									    (std::string("ten complete compact chat rows and no clipped eleventh row: ") +
 									    theme).c_str());
 									capture((std::string("chat-ten-") + theme).c_str(), startup.project_->root());
-									if(complete(row_at(9)))
+									if(complete(row_at(9), 32))
 									{
 										lv_area_t tenth{};
 										lv_obj_get_coords(row_at(9), &tenth);
@@ -2096,7 +2237,8 @@ namespace naflexdeck
 									lv_area_t area{};
 									if(eleventh) lv_obj_get_coords(eleventh, &area);
 
-									if(check(complete(eleventh) && area.y1 == visible.y1,
+									if(check(complete(eleventh, 32) && area.y1 >= visible.y1 &&
+									    area.y1 <= visible.y1 + 2,
 									    "page down starts on the eleventh chat"))
 									{
 										const auto count = peer.session->frames.size();
@@ -2108,6 +2250,29 @@ namespace naflexdeck
 
 									click_at((label.x1 + label.x2) / 2, (label.y1 + label.y2) / 2);
 								}
+
+								tap("chat-mode-toggle");
+								lv_obj_update_layout(list);
+								lv_area_t ext_visible{};
+								lv_obj_get_content_coords(list, &ext_visible);
+								bool seven_visible = page == 340;
+								for(size_t index = 0; index < 7; ++index)
+								{
+									auto *row = row_at(index);
+									lv_area_t area{};
+									if(row) lv_obj_get_coords(row, &area);
+
+									seven_visible = seven_visible && row && lv_obj_is_visible(row) &&
+									    area.y1 >= ext_visible.y1 && area.y2 <= ext_visible.y2 &&
+									    lv_area_get_height(&area) == 46;
+								}
+								check(seven_visible && row_at(7) && !lv_obj_is_visible(row_at(7)),
+								    "extended mode fits seven complete 46px cards without clipping the eighth");
+								capture("chat-extended-seven", startup.project_->root());
+								tap("chat-mode-toggle");
+								lv_obj_update_layout(list);
+								check(startup.chat_row_pitch_ == 34 && row_at(9) && lv_obj_is_visible(row_at(9)),
+								    "restoring compact mode restores ten-row density and pitch");
 
 								const auto before = peer.session->frames.size();
 								check(lv_area_get_width(&rail) == 32 && grip.y1 == rail.y1 && grip.y2 < rail.y2,
@@ -2161,14 +2326,14 @@ namespace naflexdeck
 							write_part(51, 10, 38, part(10, 20));
 							write_part(52, 20, 38, part(20, 30));
 							write_part(53, 30, 38, part(30, 38));
-							check(theme_reply(53, "dark", true) && startup.notifications_.size() == 36 &&
+							check(theme_reply(53, "dark", true) && startup.notifications_.size() == 38 &&
 							    lv_obj_get_scroll_y(list) == old_offset + startup.chat_row_pitch_,
 							    "inserting a new top row preserves the current scroll anchor");
 							lv_obj_scroll_to_y(list, LV_COORD_MAX, LV_ANIM_OFF);
 							startup.poll();
 							lv_obj_update_layout(list);
 							capture("chat-scroll-end", startup.project_->root());
-							const auto slot = 35 - startup.chat_first_;
+							const auto slot = 37 - startup.chat_first_;
 							auto *last = slot < chat_view_slots ?
 							    startup.project_->find(("chat-open" + std::to_string(slot)).c_str()) : nullptr;
 							if(check(last && lv_obj_is_visible(last), "last chat is accessible in the reused viewport"))
@@ -2177,7 +2342,7 @@ namespace naflexdeck
 								lv_obj_get_coords(last, &row);
 								const lvgl_cbor::DataValue opened(A{1, 16, O{{"profile", "desk"},
 																		{"generation", desk_epoch}, {"channel", "open"},
-																		{"value", "chat-34"}}});
+																		{"value", "chat-36"}}});
 								const auto events_before_taps = peer.session->frames.size();
 								for(int count = 0; count < 2; ++count)
 								{
@@ -2188,7 +2353,7 @@ namespace naflexdeck
 								check(peer.session->frames.size() == events_before_taps + 2 &&
 								    peer.session->frames[events_before_taps] == opened &&
 								    peer.session->frames.back() == opened,
-								    "two taps on a distant read chat send the same exact ID twice");
+								    "two taps on a distant Working chat send the same exact ID twice");
 							}
 
 							for(auto &entry : long_list)
@@ -2221,6 +2386,311 @@ namespace naflexdeck
 							check(lv_obj_get_scroll_y(list) == 0 && startup.notifications_.empty() &&
 							    lv_obj_is_visible(startup.project_->find("chat-tasks-hint")),
 							    "empty snapshot clamps scroll and restores the empty-state hint");
+						}
+
+						{
+							startup.clear_notifications();
+							startup.poll();
+							auto source_flag = [&](const char *field) {
+									const auto *value = startup.data_.read("panel.sources", {std::string(field)});
+									const auto *flag = value ? std::get_if<bool>(&value->value) : nullptr;
+									return flag && *flag;
+								};
+							auto filter_is = [&](const char *expected) {
+									const auto *value = startup.data_.read("panel.sources", {std::string("filter")});
+									const auto *text = value ? std::get_if<std::string>(&value->value) : nullptr;
+									return text && *text == expected;
+								};
+							auto write_sources = [&](int request_id, A sources) {
+									request(14, {{"request", request_id}, {"profile", "desk"},
+											{"generation", desk_epoch}, {"channel", "sources"},
+											{"value", std::move(sources)}});
+								};
+							auto sources_reply = [&](int request_id, bool ok) {
+									if(!theme_reply(request_id, "dark", ok)) return false;
+
+									const auto &reply = std::get<A>(peer.session->frames.back().value);
+									const auto &state = std::get<O>(reply[2].value);
+									const auto it = state.find("channels");
+									const auto *channels = it != state.end() ?
+									    std::get_if<A>(&it->second.value) : nullptr;
+									return channels && *channels == A{"notifications", "open", "trigger", "sources", "details"};
+								};
+							auto *all_btn = startup.project_->find("chat-filter-all");
+							auto *codex_btn = startup.project_->find("chat-filter-codex");
+							auto *ag_btn = startup.project_->find("chat-filter-antigravity");
+							auto *claude_btn = startup.project_->find("chat-filter-claude");
+							auto *codex_dot = startup.project_->find("chat-filter-codex-dot");
+							auto *ag_dot = startup.project_->find("chat-filter-antigravity-dot");
+							auto *claude_dot = startup.project_->find("chat-filter-claude-dot");
+							check(all_btn && codex_btn && ag_btn && claude_btn && codex_dot && ag_dot && claude_dot &&
+							    filter_is("all") && !source_flag("codex") && !source_flag("antigravity") &&
+							    !source_flag("claude") && !source_flag("claude_visible") &&
+							    lv_obj_has_state(all_btn, LV_STATE_CHECKED) &&
+							    lv_obj_has_state(codex_btn, LV_STATE_DISABLED) &&
+							    lv_obj_has_state(ag_btn, LV_STATE_DISABLED) &&
+							    !lv_obj_is_visible(claude_btn) &&
+							    lv_obj_get_style_bg_opa(codex_dot, LV_PART_MAIN) == LV_OPA_TRANSP &&
+							    lv_obj_get_style_border_width(codex_dot, LV_PART_MAIN) == 2,
+							    "sources default to offline disabled badges with hollow rings and hidden Claude");
+
+							write_sources(101, {"antigravity", "codex"});
+							check(sources_reply(101, true) && source_flag("codex") && source_flag("antigravity") &&
+							    !source_flag("claude") && !source_flag("claude_visible") && filter_is("all") &&
+							    lv_obj_has_state(codex_btn, LV_STATE_USER_1) &&
+							    !lv_obj_has_state(codex_btn, LV_STATE_DISABLED) &&
+							    lv_obj_has_state(ag_btn, LV_STATE_USER_1) &&
+							    !lv_obj_has_state(ag_btn, LV_STATE_DISABLED) &&
+							    lv_obj_get_style_bg_opa(codex_dot, LV_PART_MAIN) == LV_OPA_COVER &&
+							    lv_obj_get_style_border_width(codex_dot, LV_PART_MAIN) == 0 &&
+							    !lv_obj_is_visible(claude_btn),
+							    "OP14 sources activates Codex and Antigravity badges with filled dots");
+
+							A mixed;
+							for(int index = 0; index < 14; ++index)
+							{
+								const auto suffix = std::to_string(index);
+								mixed.emplace_back(O{{"id", "codex-" + suffix}, {"title", "Codex " + suffix},
+										{"state", index == 0 ? "working" : index < 4 ? "ready" : "read"},
+										{"source", "codex"}, {"model", "gpt-6.2-sol"}, {"reasoningEffort", "high"}});
+							}
+							for(int index = 0; index < 12; ++index)
+							{
+								const auto suffix = std::to_string(index);
+								mixed.emplace_back(O{{"id", "ag-" + suffix}, {"title", "AG " + suffix},
+										{"state", index == 0 ? "working" : index == 1 ? "attention" : "read"},
+										{"source", "antigravity"}, {"model", "gemini-3"}, {"reasoningEffort", ""}});
+							}
+							for(int offset = 0; offset < static_cast<int>(mixed.size()); offset += 10)
+							{
+								const auto end = std::min<int>(static_cast<int>(mixed.size()), offset + 10);
+								write_part(102 + offset / 10, offset, static_cast<int>(mixed.size()),
+								    A(mixed.begin() + offset, mixed.begin() + end));
+							}
+
+							request(14, {{"request", 110}, {"profile", "desk"}, {"generation", desk_epoch},
+									{"channel", "sources"}, {"value", A{"codex"}}, {"extra", 1}});
+							check(sources_reply(110, false), "OP14 sources rejects payload with extra key");
+							request(14, {{"request", 111}, {"profile", "desk"}, {"generation", desk_epoch},
+									{"channel", "sources"}, {"value", "codex"}});
+							check(sources_reply(111, false), "OP14 sources rejects non-array value");
+							write_sources(112, {"codex", "antigravity", "claude", "codex"});
+							check(sources_reply(112, false), "OP14 sources rejects more than 3 items");
+							write_sources(113, {"codex", "unknown"});
+							check(sources_reply(113, false), "OP14 sources rejects unknown source name");
+							write_sources(114, {"codex", "codex"});
+							check(sources_reply(114, false), "OP14 sources rejects duplicate source names");
+							write_sources(115, {123});
+							check(sources_reply(115, false), "OP14 sources rejects non-string source element");
+							check(source_flag("codex") && source_flag("antigravity") && !source_flag("claude") &&
+							    startup.notifications_.size() == 26 && startup.visible_rows_.size() == 26,
+							    "invalid OP14 sources payloads preserve existing sources and chat list");
+
+							auto state_int = [&](const char *field) -> int64_t {
+									const auto *value = startup.data_.read("panel.state", {std::string(field)});
+									const auto *number = value ? std::get_if<int64_t>(&value->value) : nullptr;
+									return number ? *number : -1;
+								};
+							check(state_int("available") == 26 && state_int("working") == 2 && state_int("ready") == 4,
+							    "All mode shows combined counts across online sources");
+
+							tap("chat-filter-codex");
+							lv_obj_update_layout(startup.project_->root());
+							bool only_codex = filter_is("codex") && state_int("available") == 14 &&
+							    state_int("working") == 1 && state_int("ready") == 3 &&
+							    lv_obj_has_state(codex_btn, LV_STATE_CHECKED) &&
+							    !lv_obj_has_state(all_btn, LV_STATE_CHECKED);
+							for(size_t index = 0; index < startup.visible_rows_.size(); ++index)
+								only_codex = only_codex &&
+								    startup.notifications_[startup.visible_rows_[index]].source == ChatSource::Codex;
+							check(only_codex, "tapping Codex filters visible rows and counts to Codex only");
+
+							lv_obj_scroll_to_y(list, LV_COORD_MAX, LV_ANIM_OFF);
+							startup.poll();
+							lv_obj_update_layout(list);
+							const auto last_codex_slot = startup.visible_rows_.size() - 1 - startup.chat_first_;
+							auto *last_codex = last_codex_slot < chat_view_slots ?
+							    startup.project_->find(("chat-open" + std::to_string(last_codex_slot)).c_str()) :
+							    nullptr;
+							if(check(last_codex && lv_obj_is_visible(last_codex), "filtered Codex list scrolls to its last row"))
+							{
+								const auto count = peer.session->frames.size();
+								lv_obj_send_event(last_codex, LV_EVENT_CLICKED, nullptr);
+								startup.poll();
+								check(peer.session->frames.size() == count + 1 &&
+								    peer.session->frames.back() == lvgl_cbor::DataValue(A{1, 16,
+								        O{{"profile", "desk"}, {"generation", desk_epoch},
+								          {"channel", "open"}, {"value", "codex-13"}}}),
+								    "tapping a filtered scrolled row sends its real notification ID");
+							}
+
+							tap("chat-filter-codex");
+							check(filter_is("all") && lv_obj_has_state(all_btn, LV_STATE_CHECKED) &&
+							    !lv_obj_has_state(codex_btn, LV_STATE_CHECKED) && state_int("available") == 26 &&
+							    lv_obj_get_scroll_y(list) == 0,
+							    "tapping active Codex filter again resets to All");
+
+							tap("chat-filter-antigravity");
+							check(filter_is("antigravity") && state_int("available") == 12 &&
+							    state_int("working") == 1 && state_int("ready") == 1 &&
+							    lv_obj_has_state(ag_btn, LV_STATE_CHECKED),
+							    "tapping Antigravity filters to Antigravity chats");
+							tap("chat-open0");
+							check(!peer.session->frames.empty() &&
+							    peer.session->frames.back() == lvgl_cbor::DataValue(A{1, 16,
+							        O{{"profile", "desk"}, {"generation", desk_epoch},
+							          {"channel", "open"}, {"value", "ag-0"}}}),
+							    "tapping first filtered Antigravity Working row sends its real ID");
+
+							tap("chat-filter-all");
+							check(filter_is("all") && state_int("available") == 26 &&
+							    lv_obj_has_state(all_btn, LV_STATE_CHECKED) &&
+							    !lv_obj_has_state(ag_btn, LV_STATE_CHECKED),
+							    "tapping All button restores combined list");
+
+							write_sources(116, {"antigravity", "claude", "codex"});
+							lv_obj_update_layout(startup.project_->root());
+							check(sources_reply(116, true) && source_flag("claude") && source_flag("claude_visible") &&
+							    lv_obj_is_visible(claude_btn) && lv_obj_has_state(claude_btn, LV_STATE_USER_1) &&
+							    !lv_obj_has_state(claude_btn, LV_STATE_DISABLED),
+							    "Claude badge appears when Claude becomes online");
+							tap("chat-filter-claude");
+							auto *hint = startup.project_->find("chat-tasks-hint");
+							check(filter_is("claude") && state_int("available") == 0 && hint &&
+							    lv_obj_is_visible(hint) &&
+							    std::string(lv_label_get_text(hint)) == "Нет чатов выбранного источника",
+							    "empty filtered source shows an explicit empty-filter hint instead of a blank list");
+
+							write_sources(117, {"antigravity", "codex"});
+							lv_obj_update_layout(startup.project_->root());
+							check(sources_reply(117, true) && filter_is("all") && source_flag("claude_visible") &&
+							    !source_flag("claude") && lv_obj_is_visible(claude_btn) &&
+							    lv_obj_has_state(claude_btn, LV_STATE_DISABLED) &&
+							    !lv_obj_has_state(claude_btn, LV_STATE_USER_1) &&
+							    lv_obj_get_style_bg_opa(claude_dot, LV_PART_MAIN) == LV_OPA_TRANSP &&
+							    lv_obj_get_style_border_width(claude_dot, LV_PART_MAIN) == 2 &&
+							    lv_obj_has_state(all_btn, LV_STATE_CHECKED) && state_int("available") == 26,
+							    "filtered source going offline resets filter to All and shows hollow offline badge");
+
+							write_sources(118, {"antigravity", "claude", "codex"});
+							mixed.push_back(O{{"id", "claude-0"}, {"title", "Claude task"}, {"state", "working"},
+									{"source", "claude"}, {"model", ""}, {"reasoningEffort", ""}});
+							mixed.push_back(O{{"id", "claude-1"}, {"title", "Claude ready"}, {"state", "ready"},
+									{"source", "claude"}, {"model", "claude-4.6"}, {"reasoningEffort", "high"}});
+							for(int offset = 0; offset < static_cast<int>(mixed.size()); offset += 10)
+							{
+								const auto end = std::min<int>(static_cast<int>(mixed.size()), offset + 10);
+								write_part(120 + offset / 10, offset, static_cast<int>(mixed.size()),
+								    A(mixed.begin() + offset, mixed.begin() + end));
+							}
+							lv_obj_update_layout(startup.project_->root());
+							auto *head = startup.project_->find("chat-tasks-head");
+							bool head_layout_ok = head != nullptr && lv_obj_get_height(list) == 340;
+							if(head)
+							{
+								lv_area_t head_area{};
+								lv_obj_get_coords(head, &head_area);
+								int32_t previous_x2 = head_area.x1 - 1;
+								for(unsigned idx = 0; idx < lv_obj_get_child_count(head); ++idx)
+								{
+									auto *child = lv_obj_get_child(head, idx);
+									if(!lv_obj_is_visible(child) || child == startup.project_->find("chat-head-spacer"))
+										continue;
+
+									lv_area_t child_area{};
+									lv_obj_get_coords(child, &child_area);
+									head_layout_ok = head_layout_ok && child_area.x1 > previous_x2 &&
+									    child_area.x1 >= head_area.x1 && child_area.x2 <= head_area.x2 &&
+									    child_area.y1 >= head_area.y1 && child_area.y2 <= head_area.y2;
+									previous_x2 = child_area.x2;
+								}
+							}
+
+							check(head_layout_ok,
+							    "header fits title, All/Codex/Antigravity/Claude pills, 3 busy icons and counter without overlap");
+
+							write_sources(125, {"codex", "claude"});
+							tap("chat-filter-codex");
+							for(const auto &scheme : schemes)
+							{
+								request(17, {{"request", theme_request++}, {"theme", scheme.name}});
+								lv_obj_update_layout(startup.project_->root());
+								double worst_badge_text = 100, worst_badge_mark = 100;
+								auto *current_desk = startup.project_->root();
+								const auto canvas_bg = lv_obj_get_style_bg_color_filtered(current_desk, LV_PART_MAIN);
+								auto check_badge = [&](const char *btn_id, const char *icon_id, const char *text_id,
+								    const char *dot_id, bool is_online, bool is_selected) {
+										auto *btn = startup.project_->find(btn_id);
+										auto *icon = icon_id ? startup.project_->find(icon_id) : nullptr;
+										auto *label = startup.project_->find(text_id);
+										auto *dot = dot_id ? startup.project_->find(dot_id) : nullptr;
+										if(!btn || !label) return false;
+
+										bool ok = true;
+										for(bool pressed : {false, true})
+										{
+											if(pressed && !is_online) continue;
+
+											lv_obj_set_state(btn, LV_STATE_PRESSED, pressed);
+											if(icon) lv_obj_set_state(icon, LV_STATE_PRESSED, pressed);
+
+											lv_obj_set_state(label, LV_STATE_PRESSED, pressed);
+											const auto bg = lv_obj_get_style_bg_color_filtered(btn, LV_PART_MAIN);
+											worst_badge_text = std::min(worst_badge_text,
+											        contrast(lv_obj_get_style_text_color_filtered(label, LV_PART_MAIN),
+											        bg));
+											if(icon)
+												worst_badge_mark = std::min(worst_badge_mark,
+												        contrast(lv_obj_get_style_image_recolor_filtered(icon,
+												        LV_PART_MAIN), bg));
+
+											if(dot && !pressed)
+											{
+												const auto dot_opa = lv_obj_get_style_bg_opa(dot, LV_PART_MAIN);
+												const auto dot_bw = lv_obj_get_style_border_width(dot, LV_PART_MAIN);
+												const auto dot_color = is_online ?
+												    lv_obj_get_style_bg_color_filtered(dot, LV_PART_MAIN) :
+												    lv_obj_get_style_border_color_filtered(dot, LV_PART_MAIN);
+												ok = ok && (is_online ?
+												    (dot_opa == LV_OPA_COVER && dot_bw == 0) :
+												    (dot_opa == LV_OPA_TRANSP && dot_bw == 2));
+												worst_badge_mark = std::min(worst_badge_mark, contrast(dot_color, bg));
+											}
+										}
+										lv_obj_remove_state(btn, LV_STATE_PRESSED);
+										if(icon) lv_obj_remove_state(icon, LV_STATE_PRESSED);
+
+										lv_obj_remove_state(label, LV_STATE_PRESSED);
+										if(is_selected)
+											worst_badge_mark = std::min(worst_badge_mark,
+											        contrast(lv_obj_get_style_border_color_filtered(btn, LV_PART_MAIN),
+											        canvas_bg));
+
+										return ok;
+									};
+								const bool shapes_ok =
+								    check_badge("chat-filter-all", nullptr, "chat-filter-all-text", nullptr, true, false) &&
+								    check_badge("chat-filter-codex", "chat-filter-codex-icon", "chat-filter-codex-text",
+								        "chat-filter-codex-dot", true, true) &&
+								    check_badge("chat-filter-antigravity", "chat-filter-antigravity-icon",
+								        "chat-filter-antigravity-text", "chat-filter-antigravity-dot", false, false) &&
+								    check_badge("chat-filter-claude", "chat-filter-claude-icon", "chat-filter-claude-text",
+								        "chat-filter-claude-dot", true, false);
+								std::printf("RGB565 sources %s: text %.2f:1, marks %.2f:1\n", scheme.name,
+								    worst_badge_text, worst_badge_mark);
+								check(shapes_ok && worst_badge_text >= 4.5 && worst_badge_mark >= 3.,
+								    (std::string("source presence header contrast and shape pairing: ") +
+								    scheme.name).c_str());
+								capture((std::string("chat-sources-") + scheme.name).c_str(), startup.project_->root());
+							}
+
+							request(17, {{"request", theme_request++}, {"theme", "dark"}});
+							tap("chat-filter-all");
+							write_sources(126, {});
+							write_rows(127, {});
+							check(filter_is("all") && !source_flag("codex") && !source_flag("antigravity") &&
+							    !source_flag("claude") && startup.notifications_.empty(),
+							    "sources tests cleanly reset state");
 						}
 
 						if(const auto *filename = std::getenv("NAFLEXDECK_CHAT_PROOF_ROWS"))
@@ -2314,7 +2784,7 @@ namespace naflexdeck
 																   {"theme", "dark"},
 																   {"generation", epoch + 3},
 																   {"profiles", A{"studio", "desk"}},
-																   {"channels", A{"notifications", "open", "trigger"}}
+																   {"channels", A{"notifications", "open", "trigger", "sources", "details"}}
 															   }});
 						check(!peer.session->frames.empty() && peer.session->frames.back() == announced,
 						    "local selection announces the complete new Desk state to NaSeqMen");
@@ -2322,8 +2792,13 @@ namespace naflexdeck
 						peer.close();
 						startup.poll();
 						const auto *peer_online = startup.data_.read("panel.state", {std::string("online")});
-						check(peer_online && *peer_online == lvgl_cbor::DataValue(false) && startup.panel_peer_ == 0,
-						    "disconnect marks NaSeqMen offline independently of OBS");
+						const auto *codex_online = startup.data_.read("panel.sources", {std::string("codex")});
+						const auto *claude_visible = startup.data_.read("panel.sources", {std::string("claude_visible")});
+						check(peer_online && *peer_online == lvgl_cbor::DataValue(false) && startup.panel_peer_ == 0 &&
+						    codex_online && *codex_online == lvgl_cbor::DataValue(false) &&
+						    claude_visible && *claude_visible == lvgl_cbor::DataValue(false) &&
+						    !startup.claude_seen_ && !startup.source_filter_.has_value(),
+						    "disconnect marks NaSeqMen offline and resets online sources and filter");
 						startup.obs_command("console", error);
 						startup.poll();
 						auto *scale = startup.project_->find("console-common-scale-column");

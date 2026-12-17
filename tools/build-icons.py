@@ -16,7 +16,7 @@ expected = (
 )
 prefixed = {"adjustments", "chart-bar", "list-numbers", "player-play", "player-stop", "typography"}
 chat_sources = ("codex", "antigravity", "claude")
-chat_icons = tuple(f"chat.{source}" for source in (*chat_sources, "attention", "settings"))
+chat_icons = tuple(f"chat.{source}" for source in (*chat_sources, "attention", "settings", "working"))
 
 
 def symbol(name):

@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Oleg Kozhevnikov
 #include "chat_snapshot.hpp"
+#include <algorithm>
 #include <cstdlib>
 #include <cstring>
 #include <functional>
+#include <iterator>
 #include <utility>
 #ifdef ESP_PLATFORM
 #include <esp_heap_caps.h>
@@ -13,11 +15,27 @@ namespace naflexdeck
 {
 	namespace
 	{
+		constexpr std::array<const char *, chat_source_count> source_names{{"codex", "antigravity", "claude"}};
+
 		uint32_t id_hash(std::string_view id)
 		{
 			return static_cast<uint32_t>(std::hash<std::string_view>{}(id));
 		}
 
+	}
+
+	bool parse_chat_source(std::string_view name, ChatSource &source)
+	{
+		const auto found = std::find(source_names.begin(), source_names.end(), name);
+		if(found == source_names.end()) return false;
+
+		source = static_cast<ChatSource>(std::distance(source_names.begin(), found));
+		return true;
+	}
+
+	const char *chat_source_name(ChatSource source)
+	{
+		return source_names[static_cast<size_t>(source)];
 	}
 
 	const char *chat_icon(ChatSource source)
@@ -46,7 +64,13 @@ namespace naflexdeck
 		capacity_ = std::exchange(other.capacity_, 0);
 		working_ = std::exchange(other.working_, 0);
 		unread_ = std::exchange(other.unread_, 0);
+		working_by_source_ = other.working_by_source_;
+		unread_by_source_ = other.unread_by_source_;
+		present_ = other.present_;
 		active_icons_ = other.active_icons_;
+		other.working_by_source_.fill(0);
+		other.unread_by_source_.fill(0);
+		other.present_.fill(false);
 		return *this;
 	}
 
@@ -55,6 +79,9 @@ namespace naflexdeck
 		std::free(rows_);
 		rows_ = nullptr;
 		size_ = capacity_ = working_ = unread_ = 0;
+		working_by_source_.fill(0);
+		unread_by_source_.fill(0);
+		present_.fill(false);
 	}
 
 	bool ChatSnapshot::append(ChatNotification row)
@@ -89,26 +116,24 @@ namespace naflexdeck
 
 	void ChatSnapshot::seal()
 	{
-		size_t visible = 0;
 		for(size_t index = 0; index < size_; ++index)
 		{
 			const auto &row = rows_[index];
+			const auto source_index = static_cast<size_t>(row.source);
+			present_[source_index] = true;
 			if(row.state == ChatState::Working)
 			{
 				if(working_ < active_icons_.size()) active_icons_[working_] = row.source;
 
 				++working_;
+				++working_by_source_[source_index];
 			}
-			else
+			else if(row.state != ChatState::Read)
 			{
-				unread_ += row.state != ChatState::Read;
-				if(visible != index) rows_[visible] = row;
-
-				++visible;
+				++unread_;
+				++unread_by_source_[source_index];
 			}
 		}
-
-		size_ = visible;
 	}
 
 }

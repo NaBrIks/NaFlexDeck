@@ -21,7 +21,7 @@ namespace naflexdeck
 	inline constexpr size_t max_project_bytes = 128 * 1024;
 	inline constexpr size_t max_project_package = max_project_bytes + 4096;
 	inline constexpr size_t max_packet_bytes = max_project_bytes + 128;
-	inline constexpr size_t panel_message_bytes = 4096;
+	inline constexpr size_t panel_message_bytes = 8192;
 	inline constexpr uint16_t port = 8765;
 	inline constexpr size_t scene_control_count = 9;
 
@@ -74,6 +74,10 @@ namespace naflexdeck
 		void publish_panel(bool hold_rows);
 		static void chat_scroll_input(lv_event_t *event);
 		void notification_fragment(const lvgl_cbor::DataValue::Object &payload, std::string &error);
+		void sources_update(const lvgl_cbor::DataValue::Object &payload, std::string &error);
+		void rebuild_visible_rows();
+		size_t find_visible_row(std::string_view id) const;
+		void apply_chat_mode(lv_obj_t *list);
 		void clear_notifications();
 
 		std::string panel_device_, panel_profile_{"studio"}, pending_profile_;
@@ -82,10 +86,14 @@ namespace naflexdeck
 		uint64_t panel_peer_{};
 		uint64_t displayed_peer_{};
 		int64_t displayed_epoch_{};
-		bool panel_dirty_{true}, panel_has_desk_{};
+		bool panel_dirty_{true}, panel_has_desk_{}, claude_seen_{}, chat_extended_{false}, chat_mode_dirty_{true};
 		ChatSnapshot notifications_, notification_draft_;
 		std::optional<ChatSnapshot> pending_notifications_;
 		std::optional<size_t> notification_total_;
+		std::array<bool, chat_source_count> online_sources_{};
+		std::optional<std::array<bool, chat_source_count> > pending_sources_;
+		std::optional<ChatSource> source_filter_;
+		std::vector<size_t> visible_rows_;
 		lv_obj_t *chat_list_{};
 		size_t chat_first_{SIZE_MAX};
 		int32_t chat_row_pitch_{}, chat_row_gap_{};
