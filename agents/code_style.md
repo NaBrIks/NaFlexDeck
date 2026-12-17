@@ -15,30 +15,28 @@ destructor in `memory.cpp`, the blank line after it may appear only on a second 
 The single-line, multiline and mixed `digit()` samples and both examples below
 were checked; a second pass leaves the output unchanged.
 
-From the repository root in PowerShell:
+From the repository root in PowerShell using Uncrustify 0.83.0_f on PATH:
 
 ```powershell
-.\uncrustify-check.cmd
-.\uncrustify-apply.cmd
+$cpp = git ls-files '*.cpp' '*.hpp' '*.c' '*.h' | Where-Object { $_ -notlike 'src/ui/fonts/*' -and $_ -ne 'src/ui/palette.generated.hpp' }
+uncrustify -c uncrustify.cfg --check $cpp
 ```
 
-The first command only checks formatting. The second changes files.
-Both find `git.exe` and `uncrustify.exe` through PATH; no machine paths are in the scripts.
-Only Git-tracked C/C++ files are processed. Deleted files, generated `assets.hpp`
-and vendor/third_party directories are skipped. New untracked files are excluded.
-Neither command creates a commit. Apply does not create backup or MD5 files.
-Exit codes: 0 means success, 1 means formatting differences during a check or
-file processing errors, and 2 means setup/argument errors. Checks continue after
-differences and report the total failure count.
+To apply formatting only when explicitly requested by the owner:
 
+```powershell
+uncrustify -c uncrustify.cfg --replace --no-backup $cpp
+```
+
+Neither command creates a commit or backup files; `uncrustify.cfg` is checked in at the repository root.
+Only Git-tracked C/C++ files should be processed, excluding generated `src/ui/fonts` and generated headers.
 Install the official Uncrustify 0.83.0_f executable and add its directory to PATH.
 Open a new terminal after changing PATH; restart the editor for its integrated terminal.
-Do not run apply unless the owner requests source formatting.
+Do not run `--replace` unless the owner requests source formatting.
 
 This profile and these owner-edited examples are shared with NaWServer,
 NaBTools and NaCBORUIforLVGL. Do not use a competing clang-format profile.
-The application also excludes the archived `Example` tree and generated
-`src/ui/fonts` from formatting. Logs and trial outputs belong outside the repository
+Generated `src/ui/fonts` and `src/ui/palette.generated.hpp` are excluded from formatting. Logs and trial outputs belong outside the repository
 in `../local/builds/NaFlexDeck`.
 
 Read this file before writing or formatting source code. Examples and notes
