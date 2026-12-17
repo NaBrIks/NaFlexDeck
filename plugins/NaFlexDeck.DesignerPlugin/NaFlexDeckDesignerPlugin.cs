@@ -26,7 +26,7 @@ public sealed class NaFlexDeckDesignerPlugin : IDesignerPlugin
 
     public string Id => "naflexdeck";
     public string DisplayName => "NaFlexDeck Touch Deck";
-    public string Version => "0.1.0";
+    public string Version => "0.2.0";
 
     public string GetSystemPromptAddendum() => """
         ## NaFlexDeck Universal Touch Deck Guidelines
